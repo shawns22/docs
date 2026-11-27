@@ -85,7 +85,12 @@
 
 | 项 | 原因 | 移交给 | 看板编号 |
 |---|---|---|---|
-| （无） | | | |
+| fix-01 「关于」弹窗 logo 为 Electron 原子图标 | `AboutDialog.vue:42` 用 `assets/common/electron.svg` 作「公司logo」，与新 FDEStudio 品牌不一致（用户截图确认） | 待立项 | fix-01 |
+| fix-02 应用用户数据目录名为脚手架默认 `electron-init` | `package.json` `name: electron-init` ⇒ `app.getPath('userData')` = `%APPDATA%\electron-init`（实测安装版运行时创建）。改名涉及 localStorage/会话数据迁移，须专项评估 | 待立项 | fix-02 |
+| fix-03 脚手架默认元数据与死资产清理 | `package.json` `homepage: electron-vite.org`、`electron-builder.yml` `linux.maintainer: electronjs.org`；`src/renderer/src/assets/TestBot.ico`（459KB 12档旧图标）零引用且被打入 app.asar | 待立项 | fix-03 |
+| fix-04 4 个子窗口挂 icon | `drawingWindow` / `variableSelectionWindow` / `versionDiffWindow` / `redundancyMemberWindow` 未设 icon，dev/Linux 下显示 Electron 默认图标；打包 Windows 由 exe 内嵌 ICO 兜底（决策 D5 收窄的回补项） | 待立项 | fix-04 |
+
+> 说明：dev 模式任务栏名称显示 "Electron"（`node_modules` 内 electron.exe 元数据固有行为）经定性为**非缺陷**，不登记移交项（见实施记录 #5）。
 
 ## §决策记录
 
@@ -110,6 +115,9 @@
 | 4 | 静态检查 | `npm run lint` | `✖ 253 problems (0 errors, 253 warnings)`，全部为存量 prettier 格式警告，`EXIT=0`（2026-11-27 复跑） |
 | 5 | 构建 | `npm run build:win` | `EXIT=0`，`dist/win-unpacked/FDEStudio.exe`（157.9 MB）+ `dist/FDEStudio-1.0.1-setup.exe`（93.4 MB），构建时间 11-27 11:28 |
 | 6 | 任务栏「Electron」定性 | 对照 dev `node_modules\electron\dist\electron.exe` 与打包 exe 元数据 | dev exe FileDescription=**Electron**（截图即此回退）；打包 exe FileDescription=**FDEStudio**；开始菜单无 AUMID `com.huike.flightplatform` 快捷方式（setup 未安装）⇒ Windows 按路径缓存旧副本的名称/图标，非产物缺陷 |
+| 7 | V1 安装显示名核验 | `FDEStudio-1.0.1-setup.exe /S` 静默安装 + 注册表/文件系统核验 | 安装目录 `%LOCALAPPDATA%\Programs\FDEStudio`；卸载注册表 `DisplayName=FDEStudio, DisplayVersion=1.0.1, Publisher=Huike`（控制面板显示名 ✅）；开始菜单 `FDEStudio.lnk` → 安装 exe；快捷方式图标 32×32 提取为飞机图标 ✅；桌面快捷方式未创建（/S 静默跳过，非缺陷） |
+| 8 | V2 运行时核验 | 从开始菜单快捷方式启动 + 进程/属性核验 | 进程 `pid=420` 路径=安装目录 exe，`MainWindowTitle=FDEStudio`；快捷方式 AUMID 属性 = `com.huike.flightplatform`（与 `setAppUserModelId` 一致，任务栏解析链路闭合）；**用户任务栏眼验通过** |
+| 9 | V3 favicon 运行时核验 | 本地 `http.server` 起 `out/renderer` + 浏览器加载 | link 标签指向 `http://localhost:18080/favicon.png`；自动化浏览器不发 favicon 请求（Chrome 自动化行为），改由**用户浏览器人工眼验标签页图标通过**（服务日志确认页面与子资源 200） |
 
 ## §实施记录
 
@@ -126,4 +134,6 @@
 5. **「任务栏显示 Electron」根因定性（闭环）**。产物层级三重实测（ICO 头 / exe VersionInfo / PrivateExtractIcons 256px 提取）全部正确 ⇒ 该现象只能来自：(a) Windows shell 图标缓存按 **exe 路径**缓存了旧版（未写资源的）electron.exe 副本的名称与图标——同路径重建不会失效；(b) 截图运行发生在 11-28 重建之前。另：dev 模式（`npm run dev`）任务栏右键头部显示 "Electron" 是 `node_modules` 内 electron.exe 元数据的固有回退行为（AUMID 无开始菜单快捷方式可解析），非缺陷。用户端如需消除原路径残留：清理 `%LOCALAPPDATA%\IconCache.db` + `%LOCALAPPDATA%\Microsoft\Windows\Explorer\iconcache_*.db` 后重启 explorer，或安装 `FDEStudio-1.0.1-setup.exe` 从开始菜单启动（AUMID 正确解析）。
 
 6. **提交**。前端仓库 `8b52b99 feat(build): 更换应用图标为 FDEStudio 并同步显示名`（10 文件：4 改 + 5 新增 + 1 删除）。仓库另有无关未提交改动 `src/renderer/src/App.vue`，按规范未带入本 commit，留待其归属任务处理。
+
+7. **验证层实测补全（2026-11-27）**。静默安装 setup 后：控制面板/开始菜单/AUMID/进程标题全部实测通过，用户任务栏与浏览器 favicon 眼验通过。用户在眼验过程中发现「关于」弹窗 logo 仍是 Electron 原子图标 ⇒ 触发全仓库 Electron 残留审计（共 7 处，4 处登记为 fix-01~04 移交项，见 §未完成/移交项；dev 任务栏行为定性非缺陷）。审计方法：glob `*.ico/*.svg` 资产 + grep `electron.(svg|png|ico)` 与 `飞参判读平台|FlightPlatform`（src 内旧产品名零残留）。
 

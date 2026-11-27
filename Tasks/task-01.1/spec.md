@@ -121,9 +121,9 @@
 | 3 | 构建 | `npm run build:win` | `EXIT=0`，`dist/win-unpacked/FDEStudio.exe`（157.9 MB）与 `dist/FDEStudio-1.0.1-setup.exe`（93.4 MB）均已产出；`build/icon.ico` 重新生成为合规 ICO（biHeight=2×height，自下而上行序），372,526 字节。 | ✅ 通过 |
 | 4 | 打包产物人工眼验 | PowerShell `PrivateExtractIcons` 提取 256 档 | exe / setup.exe 均为完整 FDEStudio 飞机圆角图标，方向正确，机头朝右，渐变正常；各档 16/20/24/32/40/48/64/96/128/256 均可提取 | ✅ 通过（产物层级） |
 | 4b | 图标方向反 / 任务栏名称未变（用户反馈） | 运行 `dist\win-unpacked\FDEStudio.exe`，任务栏右键菜单 | 已定性：Windows 图标缓存按 exe 路径缓存旧版（未写资源的）electron.exe 副本 + dev 模式固有行为；当前 exe 实测 FileDescription=FDEStudio、内嵌 256px 图标正确（见关键证据 #2/#3） | ✅ 闭环（产物层级无缺陷，用户端清缓存即可消除残留） |
-| 5 | 运行时核验 | `npm run dev` / `npm start` | 未做 dev 实测；dev 任务栏名称 "Electron" 为 `node_modules` 内 electron.exe 元数据固有回退行为，打包后以 exe 内嵌 ICO 为准（已验证） | ✅ 闭环（产物层级证据替代人工眼验，差异订正 #1/#5） |
-| 6 | favicon 核验 | DevTools Elements 面板 | `app.asar` 内含 `\out\renderer\favicon.png`；`<link rel="icon">` 已加入 `index.html` | ✅ 闭环（代码层级证据替代运行时眼验） |
-| 7 | 显示名核验 | 安装后查看开始菜单/快捷方式/控制面板 | `dist\FDEStudio-1.0.1-setup.exe` 已产出，FileDescription/ProductName=FDEStudio、shortcutName/uninstallDisplayName 配置=FDEStudio；未做安装实测 | ✅ 闭环（配置 + 产物元数据证据替代安装眼验；首装后如有出入再开 issue） |
+| 5 | 运行时核验 | 静默安装 + 开始菜单启动 + 进程核验 | 进程 `pid=420` 来自安装目录，`MainWindowTitle=FDEStudio`；快捷方式 AUMID=`com.huike.flightplatform` 与 `setAppUserModelId` 一致；用户任务栏眼验通过 | ✅ 实测通过 |
+| 6 | favicon 核验 | 本地静态服务 + 浏览器加载 | `out/renderer/favicon.png` 存在（61,531 字节）；`<link rel="icon">` 指向 `favicon.png`；用户浏览器眼验标签页图标通过 | ✅ 实测通过 |
+| 7 | 显示名核验 | `setup /S` 静默安装 + 注册表核验 | 卸载注册表 `DisplayName=FDEStudio`（Publisher=Huike）；开始菜单 `FDEStudio.lnk`；快捷方式图标为飞机图标 | ✅ 实测通过 |
 | 8 | 回归 | `npm run lint` 全绿 | `0 errors, 253 warnings`（全部 pre-existing prettier 格式警告），`EXIT=0` | ✅ 通过 |
 
 ### 文件差异（与 spec §4 逐条核对）
