@@ -13,9 +13,9 @@
 | ✅ 已闭环任务 | **3** |
 | 🚧 执行中任务 | **1** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **4** |
+| 📌 待修问题（已登记） | **3** |
 | ❓ 待答复开放问题 | **0** |
-| 📄 已归档闭环问题 | **1** |
+| 📄 已归档闭环问题 | **2** |
 
 > ⚠ **铁律**：§1 的计数必须等于 §2/§3/§4 的实际行数。不等即说明漏更新，**当场补齐**。
 > ⚠ 本项目**不设独立的遗留项登记册** —— 问题清单即本表 §4.2，编号即 `Fixs/` 目录的 `fix-<编号>`。
@@ -56,7 +56,6 @@
 
 | 编号 | 一句话 | 等级 | 状态 | 承接 | 详见 |
 |---|---|---|---|---|---|
-| fix-01 | 「关于」弹窗 logo 为 Electron 原子图标（AboutDialog.vue:42），应换 FDEStudio 品牌图 | 低 | 已实施（前端 38372a2，待用户眼验） | task-01.1 收尾 | docs/Fixs/fix-01/ |
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 待承接 | — | docs/Tasks/task-01.1/tasks.md §未完成/移交项 |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 待承接 | — | docs/Tasks/task-01.1/tasks.md §未完成/移交项 |
 | fix-04 | 4 个子窗口（绘图/变量选择/版本对比/余度成员）未挂 icon，dev/Linux 显示 Electron 默认图标（task-01.1 D5 收窄的回补） | 低 | 待承接 | — | docs/Tasks/task-01.1/tasks.md §未完成/移交项 |
@@ -74,6 +73,7 @@
 | 编号 | 一句话 | 闭合日期 | 提交 hash | 过程稿 | 验证方式 |
 |---|---|---|---|---|---|
 | Q1 | changelog.json / 关于对话框产品名是否同步 FDEStudio（task-01.1 spec §8 遗留） | 2026-11-27 | 8fbdc93+（Q1 答复随 docs 提交入库） | docs/Tasks/task-01.1/ | 代码调研：changelog.json 不含产品名；AboutDialog 只显示公司名/版本号；全 src 搜旧产品名零命中 ⇒ 无需同步 |
+| fix-01 | 「关于」弹窗公司 logo 从 Electron 图标换为汇科品牌标 | 2026-11-27 | 前端 38372a2 | docs/Fixs/fix-01/ | lint/build EXIT=0 + 用户眼验「帮助 → 关于」通过 |
 
 ---
 
