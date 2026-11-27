@@ -13,9 +13,9 @@
 | ✅ 已闭环任务 | **6** |
 | 🚧 执行中任务 | **1** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **4** |
+| 📌 待修问题（已登记） | **3** |
 | ❓ 待答复开放问题 | **0** |
-| 📄 已归档闭环问题 | **2** |
+| 📄 已归档闭环问题 | **3** |
 
 > ⚠ **铁律**：§1 的计数必须等于 §2/§3/§4 的实际行数。不等即说明漏更新，**当场补齐**。
 > ⚠ 本项目**不设独立的遗留项登记册** —— 问题清单即本表 §4.2，编号即 `Fixs/` 目录的 `fix-<编号>`。
@@ -63,7 +63,6 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 待承接 | — | docs/Tasks/task-01.1/tasks.md §未完成/移交项 |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 待承接 | — | docs/Tasks/task-01.1/tasks.md §未完成/移交项 |
 | fix-04 | 4 个子窗口（绘图/变量选择/版本对比/余度成员）未挂 icon，dev/Linux 显示 Electron 默认图标（task-01.1 D5 收窄的回补） | 低 | 待承接 | — | docs/Tasks/task-01.1/tasks.md §未完成/移交项 |
-| fix-05 | 添加互为余度报文弹窗：宽度可拖拽、底部按钮同一行右对齐、高度随候选数据条数调整 | 中 | 待承接 | — | docs/Fixs/fix-05/ |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
@@ -79,6 +78,7 @@
 |---|---|---|---|---|---|
 | Q1 | changelog.json / 关于对话框产品名是否同步 FDEStudio（task-01.1 spec §8 遗留） | 2026-11-27 | 8fbdc93+（Q1 答复随 docs 提交入库） | docs/Tasks/task-01.1/ | 代码调研：changelog.json 不含产品名；AboutDialog 只显示公司名/版本号；全 src 搜旧产品名零命中 ⇒ 无需同步 |
 | fix-01 | 「关于」弹窗公司 logo 从 Electron 图标换为汇科品牌标 | 2026-11-27 | 前端 38372a2 | docs/Fixs/fix-01/ | lint/build EXIT=0 + 用户眼验「帮助 → 关于」通过 |
+| fix-05 | 添加互为余度报文弹窗：宽/高可拖拽（四边外层热区）、最小高度 480、底部按钮同一行、提示文字靠左、添加按钮缩窄 | 2026-11-27 | 前端 7b390cc | docs/Fixs/fix-05/ | 已闭环：lint/build EXIT=0，眼验通过；接手修正半成品 TS 语法 + immediate watch TDZ |
 
 ---
 
