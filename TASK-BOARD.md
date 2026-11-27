@@ -56,7 +56,7 @@
 
 | 编号 | 一句话 | 等级 | 状态 | 承接 | 详见 |
 |---|---|---|---|---|---|
-| fix-01 | 「关于」弹窗 logo 为 Electron 原子图标（AboutDialog.vue:42），应换 FDEStudio 品牌图 | 低 | 待承接 | — | docs/Tasks/task-01.1/tasks.md §未完成/移交项 |
+| fix-01 | 「关于」弹窗 logo 为 Electron 原子图标（AboutDialog.vue:42），应换 FDEStudio 品牌图 | 低 | 已实施（前端 38372a2，待用户眼验） | task-01.1 收尾 | docs/Fixs/fix-01/ |
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 待承接 | — | docs/Tasks/task-01.1/tasks.md §未完成/移交项 |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 待承接 | — | docs/Tasks/task-01.1/tasks.md §未完成/移交项 |
 | fix-04 | 4 个子窗口（绘图/变量选择/版本对比/余度成员）未挂 icon，dev/Linux 显示 Electron 默认图标（task-01.1 D5 收窄的回补） | 低 | 待承接 | — | docs/Tasks/task-01.1/tasks.md §未完成/移交项 |
