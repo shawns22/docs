@@ -55,7 +55,7 @@
 
 | 流程 | 名称 | 目标 | 产物 | 验收判据 | 对应 spec 章节 |
 |---|---|---|---|---|---|
-| F1 | 契约层：实库核实与契约冻结 | DATA_INFO 三列核实（aircraft_number/factory_number/data_size）；判读状态/规则明细聚合口径与 taskType 来源核实；两接口契约冻结 | 契约结论（回填 §5） | 三列存在性结论 + 聚合口径 + 契约确认（有缺列回报用户再议） | §5、§7 |
+| F1 | 契约层：实库核实与契约冻结 | DATA_INFO 列核实（aircraft_number/factory_number/data_size + 日期列 create_time/update_time）；判读状态/规则明细聚合口径与 taskType 来源核实；两接口契约冻结 | 契约结论（回填 §5） | 列存在性结论 + 聚合口径 + 契约确认（有缺列回报用户再议） | §5、§7 |
 | F2 | 后端两接口实施 | ClickHouse 新 mapper（文件分页 + 树聚合）+ DM8 判读聚合 + 新 Controller | `TaskFileController`（`/task-files/page`、`/task-files/plane-tree`）+ mapper/service | `mvn compile` EXIT=0；curl 实测贴响应 | §5 |
 | F3 | 前端入口与 API | 新路由 + 侧边栏入口 + API 封装 | routes + fastViewBarItems + perspectiveOptions + `api/task/taskFile.js` | lint 0 errors；侧边栏出现新入口 | §4 |
 | F4 | 前端页面实施 | 新页面完整落地（对照原型） | `TaskFileManagementPage.vue` + 子组件 | lint 0 errors + build EXIT=0；眼验比对原型 | §5、§6 |
@@ -118,7 +118,9 @@
 
 ### 接口契约（F1 冻结，形状对齐原型 api.js）
 
-- `GET /task-files/page`：`pageNum,pageSize,planeType,planeCode,taskType(manual|auto),statusGroup(judged|judging|unjudged),dateStart,dateEnd(yyyy-MM-dd),sortKey(createTime|dataName|dataSize|status),sortDir(asc|desc)` → `Result<{ items:[{dataId,dataName,planeType,planeCode,aircraftNumber,factoryNumber,dataSize,taskType,judgeStatus,judgeSummary,rules,icdVersion,createTime}], total,pageNum,pageSize }>`
+- `GET /task-files/page`：`pageNum,pageSize,planeType,planeCode(精确匹配),taskType(manual|auto),statusGroup(judged|judging|unjudged),dateStart,dateEnd(yyyy-MM-dd),sortKey(createTime|dataName|dataSize|status),sortDir(asc|desc)`；`taskType/statusGroup` 空=全部（前端不传）→ `Result<{ items:[{dataId,dataName,planeType,planeCode,aircraftNumber,factoryNumber,dataSize,taskType,judgeStatus,judgeSummary,rules,icdVersion,createTime}], total,pageNum,pageSize }>`
+- 表格 12 列固定列序：机型 / 机号 / 出厂编号 / 飞机号 / 日期 / 文件名称 / 文件大小 / 任务类型 / 处理状态 / 通过情况 / 规则详情 / 操作（前 4 列与日期列可 title 悬浮全文；sortable 仅 日期/文件名称/文件大小/处理状态）
+- 「日期」列取数列以 F1.1 实库结论为准（DATA_INFO 现有 mapper 仅 SELECT 过 `update_time`；若无 `create_time` 列则用 `update_time` 代替并在响应中仍命名 createTime，差异记 §9）
 - `GET /task-files/plane-tree` → `Result<[{planeType,planeCode,fileCount}]>`（前端组装两级树 + 「全部机号」根 + 计数）
 - 默认排序 createTime DESC；雪花/长 ID 一律字符串（前端 parseJsonSafeBigInt 已兜底）
 
@@ -155,7 +157,7 @@
 
 | 风险 | 处置 |
 |---|---|
-| DATA_INFO 三列（aircraft_number/factory_number/data_size）实库不存在 | F1 第一步实库核实；缺列 ⇒ **停下回报用户再议**（可能改用关联表或显示 —） |
+| DATA_INFO 关键列实库缺失（aircraft_number/factory_number/data_size，及日期列 create_time 与 update_time 之别） | F1 第一步实库核实；缺列 ⇒ **停下回报用户再议**（可能改用关联表或显示 —）；日期列缺 create_time 则按 update_time 代替并记 §9 |
 | taskType 手动/自动无现成字段来源 | F1 核实判读任务创建方式；无来源 ⇒ 页面先按「—」渲染并回报 |
 | 判读结果→规则明细的存储结构调研量 | F1 冻结聚合口径（以 EngineResultMapper 现状为准）；复杂度超预期时回报用户调整 F2 范围 |
 | ClickHouse 大表分页性能 | DATA_INFO 为目录级表（非时序明细），量级有限；排序列尽量命中小字段，实测验证 |

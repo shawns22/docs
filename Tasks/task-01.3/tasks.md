@@ -2,6 +2,16 @@
 
 状态：🟡 待实施（2026-11-28，spec 已落地，待用户「开始实施」）
 
+## §流程进度总览
+
+| 流程 | 名称 | 状态 | 落点 |
+|---|---|---|---|
+| F1 | 契约层（实库核实 + 契约冻结） | ⏳ | spec §5/§7、tasks §1 |
+| F2 | 后端两接口实施 | ⏳ | 后端仓库 |
+| F3 | 前端入口与 API | ⏳ | routes/fastViewBarItems/perspectiveOptions/api |
+| F4 | 前端页面实施 | ⏳ | TaskFileManagementPage 等 |
+| F5 | 验证与提交 | ⏳ | 两仓 + 看板回填 |
+
 ## §0 开工前基线
 
 - 前端 / 后端独立仓库各自提交；工作区他人未提交改动视而不见（01 §13.4）
@@ -28,7 +38,7 @@
 |---|---|---|---|
 | F2.1 | 新增 ClickHouse mapper：DATA_INFO 文件分页查询（过滤/日期/排序/分页） | XML + Java mapper，语法正确 | ⏳ |
 | F2.2 | 新增 ClickHouse mapper：机型→机号两级聚合（含文件计数） | 同上 | ⏳ |
-| F2.3 | DM8 侧：按 data_id 批量查判读任务派生三态 + 已判读取规则明细（复用/扩展 EngineResultMapper） | service 组装单测口径正确（curl 验证） | ⏳ |
+| F2.3 | DM8 侧：按 data_id 批量查判读任务派生三态 + 已判读取规则明细（复用/扩展 EngineResultMapper） | service 组装口径正确（F2.5 curl 实测验证） | ⏳ |
 | F2.4 | `TaskFileController`：`GET /task-files/page`、`GET /task-files/plane-tree`，`@PreAuthorize task:view` | `mvn -o -pl flight-platform-app -am compile` EXIT=0 | ⏳ |
 | F2.5 | 启动后端 curl 实测两接口（带 token），贴真实响应 | code=200，数据真实、契约一致 | ⏳ |
 
