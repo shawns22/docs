@@ -20,12 +20,15 @@
 - Element Plus 2.x **默认 locale 为英文**，未配置时所有内置文案（分页 total/sizes、表格空态、日期选择器、MessageBox 默认按钮等）均按英文渲染；
 - 业务代码普遍自设中文文案（`empty-text`、按钮文字），所以此前长期未暴露；分页 `total`/`sizes` 文案由组件内置、无 prop 可改，首次大面积显形于 task-01.8 分页栏。
 
-## 影响面
+## 影响面（2026-11-28 复核修正：逐处核对 layout 与 empty-text 后的精确口径）
 
-- 前端 5 处 `el-pagination`：`components/common/Pagination.vue`、`components/layout/DataSourceDialog.vue`、`pages/report/components/ReportTable.vue`、`pages/task/TaskListPage.vue`、`pages/template/components/TemplateTable.vue`
-- 全部未设 `empty-text` 的 el-table 空态（英文 `No Data`）
-- 其他 EP 内置文案组件（日期选择器、MessageBox 默认按钮等）同因；本 fix 修复后一并转中文
-- 纯展示问题，无功能影响；与 Win7 约束无涉（locale 包随 element-plus 同版本分发）
+- **真显示英文的分页只有 2 类**（layout 含 `total`/`sizes`）：
+  1. **系统监控各页面**（经公共 `components/common/Pagination.vue`，layout `total, sizes, prev, pager, next, jumper`——JobLog/ScheduledJob/LoginInfo/OnlineUser/OperationLog 等 ≥5 页）；
+  2. **数据源选择弹窗** `DataSourceDialog.vue`（layout `total, sizes, …`，task-01.8 用户截图实证 `Total 1 / 100/page`）。
+- 原「5 处 `el-pagination` 受影响」表述**不准确**：`ReportTable.vue` / `TaskListPage.vue` / `TemplateTable.vue` 三处 layout 仅 `prev, pager, next`（纯页码数字无文案），且总数/条数控件为页面自写中文（如「显示 1-20 条，共 34 项」「20 条/页」）——**不受影响**。
+- **表格空态 `No Data`**：全仓 33 个文件用 el-table，仅 15 个设了中文 `empty-text` ⇒ 其余（含 `DataSourceDialog.vue`）空态时显示英文 `No Data`。
+- 其他 EP 内置文案组件（日期选择器、MessageBox 默认按钮等）同因；本 fix 修复后一并转中文。
+- 纯展示问题，无功能影响；与 Win7 约束无涉（locale 包随 element-plus 同版本分发）。
 
 ## 方案候选（决策点，待用户拍板）
 
