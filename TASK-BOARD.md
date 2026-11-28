@@ -11,9 +11,9 @@
 | 项 | 数量 |
 |---|---|
 | ✅ 已闭环任务 | **6** |
-| 🚧 执行中任务 | **1** |
+| 🚧 执行中任务 | **2** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **3** |
+| 📌 待修问题（已登记） | **4** |
 | ❓ 待答复开放问题 | **0** |
 | 📄 已归档闭环问题 | **3** |
 
@@ -40,7 +40,7 @@
 | 任务号 | 标题 | 立项日期 | 过程稿 | 当前流程 | 最近提交 | 备注 |
 |---|---|---|---|---|---|---|
 | task-01.3 | 任务管理界面多视图模式（树形工作区 / 列表） | 2026-11-27 | docs/Tasks/task-01.3/ | 立项（issue.md 已落地） | — | 需求已就绪，待编写 spec.md 与 tasks.md |
-| task-01.8 | 数据源选择弹窗可拖拽缩放 + 服务端滚动分页 | 2026-11-27 | docs/Tasks/task-01.8/ | 立项（spec/tasks 已落地） | — | D1~D6 用户已确认（新增 /flight-data/page / 搜索下沉 / 每页 20~500 默认 100 / 尺寸记忆）；待用户「开始实施」 |
+| task-01.8 | 数据源选择弹窗可拖拽缩放 + 服务端滚动分页 | 2026-11-27 | docs/Tasks/task-01.8/ | 已认领（2026-11-28，分析复核完成） | — | D1~D6 用户已确认（新增 /flight-data/page / 搜索下沉 / 每页 20~500 默认 100 / 尺寸记忆）；代码事实复核通过；移交项编号订正 fix-05→fix-06（fix-05 已被占用）；待用户「开始实施」 |
 
 ---
 
@@ -63,6 +63,7 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-04 | 4 个子窗口（绘图/变量选择/版本对比/余度成员）未挂 icon，dev/Linux 显示 Electron 默认图标（task-01.1 D5 收窄的回补） | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-04/（方案已定：沿用 FDEStudio.rounded.png） |
+| fix-06 | 达梦 `fp_flight_data` 缺 `(status, parsed_time)` 索引，数据量大时列表/分页 count + 排序较慢（task-01.8 移交项） | 低 | 待立项（2026-11-28 登记，实库当前仅 1 行无压力） | 后端 | docs/Tasks/task-01.8/tasks.md §未完成/移交项 |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
