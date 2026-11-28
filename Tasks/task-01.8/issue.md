@@ -70,4 +70,4 @@
 
 - 过程稿：`spec.md`（规格）/ `tasks.md`（清单）
 - 看板：`docs/TASK-BOARD.md` §3 执行中
-- 移交项：`fp_flight_data` 缺 `(status, parsed_time)` 索引 → 看板 §4.2 fix-06（2026-11-28 订正：原稿误写 fix-05，该编号已被余度弹窗任务占用并闭环，不得复用）
+- 移交项：`fp_flight_data` 缺 `(status, parsed_time)` 索引 → 看板 §4.2 **fix-08**（2026-11-28 二次订正：先误写 fix-05 已改 fix-06，又与「任务管理页空白遮挡」问题撞号，最终改 fix-08；fix-06 归属空白遮挡问题）

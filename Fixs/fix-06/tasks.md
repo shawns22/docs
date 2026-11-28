@@ -18,3 +18,38 @@
 ## 备注
 
 - 用户指令（2026-11-28）：立项 + 分析文档落地即停，实施另行确认。
+
+---
+
+## 接手补记（2026-11-28，接手会话）
+
+- **S1 已完成**：未经 DevTools，由用户运行时验证 + 代码闭环完成定位——根因为底面板（bottom Pane）展开且 TabPanel 无标签页呈空灰区，唯一收起开关在右侧栏「底部区」图标（结论与 R1/R2/R3 收敛关系见 issue.md 接手补记）。
+- S2~S4 由本目录新增的 `spec.md`（§1.3 流程 F1~F3）与下方「实施步骤（接手版）」取代；analysis.md/issue.md 原内容保留作历史依据。
+
+## 实施步骤（接手版，待用户「开始实施」）
+
+| 步骤 | 内容 | → 期望 | 状态 |
+|---|---|---|---|
+| F1.1 | `MainLayout.vue` 模板：删除 center Splitpanes 的 bottom `<Pane>`（含 `<slot name="bottom">` + `<TabPanel panel-key="bottom" />`） | 模板仅剩 main Pane；build EXIT=0 | ⏳ |
+| F1.2 | `MainLayout.vue` script：删除 `bottomPaneSize` computed 与 `onContentResized` 的 `index === 1` 分支 | 无残留引用，lint 通过 | ⏳ |
+| F1.3 | `fastViewBarItems.js`：`bottom` 注册项加下线注释（保留注册项供未来控制台功能恢复） | 注释就位 | ⏳ |
+| F2.1 | `perspectiveOptions.js`：`fastViewBars.right: ['bottom']` → `[]`（`panelStates.bottom` 保留） | 右侧栏不再渲染「底部区」图标 | ⏳ |
+| F3.1 | `npm run lint` | 0 errors（本 fix 文件 0 warnings） | ⏳ |
+| F3.2 | `npm run build` | EXIT=0 | ⏳ |
+| F3.3 | 人工眼验 5 条（任务页满高无灰区无分隔线 / 右侧栏无「底部区」图标且其余入口正常 / 各页回归满高 / 旧 localStorage 快照重启灰区不复活 / 右栏其余功能正常） | 全部通过 | ⏳ |
+| F3.4 | 前端仓库单独提交（`git add` 3 个具体文件，`fix(layout): <下线空底面板移除任务页遮挡灰区>`） | commit hash | ⏳ |
+| F3.5 | 看板回填：fix-06 行移入 §5 已闭合归档 + hash；§1 计数补齐；spec §9 / tasks 勾选 | 看板与文档一致 | ⏳ |
+
+## 不做（沿承 + 接手确认）
+
+- 不改任务管理业务逻辑与接口（沿承原 S 范围）；
+- 不触碰 `TaskListPage.vue`（task-01.3 领地；用户拍板单独先行，文件级零重叠）；
+- 不动 panelStore/perspectiveStore 的 bottom 数据结构与持久化（最小侵入，未来控制台功能可恢复）；
+- 不处理 task-01.3 原型页事务（沿承）。
+
+## 移交项（接手版）
+
+| 项 | 原因 | 移交给 | 看板编号 |
+|---|---|---|---|
+| `PanelActions.vue` 无任何使用方（死代码） | 非本问题范围，登记不代删 | 另立 fix | 待登记看板 §4.2 |
+| 达梦 `fp_flight_data` 缺 `(status, parsed_time)` 索引（task-01.8 移交项） | 独立后端问题 | 另一会话/排期 | **fix-08**（2026-11-28 撞号订正：原误登记 fix-06） |

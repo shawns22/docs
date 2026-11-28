@@ -13,7 +13,7 @@
 | ✅ 已闭环任务 | **7** |
 | 🚧 执行中任务 | **1** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **5** |
+| 📌 待修问题（已登记） | **6** |
 | ❓ 待答复开放问题 | **0** |
 | 📄 已归档闭环问题 | **3** |
 
@@ -32,7 +32,7 @@
 | task-01.5 | 软件左边栏默认展开 + ICD 左侧树默认收起 | 2026-11-27 | 前端 f5e8636 | docs/Tasks/task-01.5/ | F1~F3 完成，左边栏默认展开；ICD 左侧树默认收起；⚠ store 侧默认宽度改动（f5e8636 漏提交）由 task-01.7 补入库 |
 | task-01.7 | 左边栏顶部收起/展开按钮 + 宽度阈值驱动名称显示（含图标生成） | 2026-11-27 | 前端 83ac86e | docs/Tasks/task-01.7/ | F1~F7 完成；第一轮眼验 3 项反馈已修正（D7~D9），第二轮眼验通过 |
 | task-01.9 | ICD 详情界面优化（余度报文可折叠 / 去编辑蒙版与铅笔图标 / 顶部标签栏多分辨率显示异常） | 2026-11-27 | 前端 2905abd | docs/Tasks/task-01.9/ | F1~F6 完成；实施新增发现 StofDetail 第三详情页一并处理；眼验通过 |
-| task-01.8 | 数据源选择弹窗可拖拽缩放 + 服务端滚动分页 | 2026-11-28 | 前端 3521819 / 后端 9ffe9e14 | docs/Tasks/task-01.8/ | F1~F6 完成；跨仓双提交；眼验 1 轮反馈（高度传导链复合选择器）已修正后眼验通过；移交项 fix-06（fp_flight_data 索引）已登记 §4.2 |
+| task-01.8 | 数据源选择弹窗可拖拽缩放 + 服务端滚动分页 | 2026-11-28 | 前端 3521819 / 后端 9ffe9e14 | docs/Tasks/task-01.8/ | F1~F6 完成；跨仓双提交；眼验 1 轮反馈（高度传导链复合选择器）已修正后眼验通过；移交项索引问题已登记 §4.2（编号订正为 fix-08，原误占 fix-06 与空白遮挡问题撞号） |
 
 ---
 
@@ -63,8 +63,8 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-04 | 4 个子窗口（绘图/变量选择/版本对比/余度成员）未挂 icon，dev/Linux 显示 Electron 默认图标（task-01.1 D5 收窄的回补） | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-04/（方案已定：沿用 FDEStudio.rounded.png） |
-| fix-06 | 任务管理主页下方大面积空白方框持续遮挡（盖住筛选条/表格/左栏图标右半）；静态分析完成，候选根因 R1 布局 Splitpanes pane 宽度失控 / R2 页内高度链塌陷 / R3 Teleport 残留，待 DevTools 运行时定位 | 高 | 立项（2026-11-28，分析落地即停，实施待确认） | 前端 | docs/Fixs/fix-06/（analysis.md §3 候选根因 + §4 诊断步骤） |
-| fix-06 | 达梦 `fp_flight_data` 缺 `(status, parsed_time)` 索引，数据量大时列表/分页 count + 排序较慢（task-01.8 移交项） | 低 | 待立项（2026-11-28 登记，实库当前仅 1 行无压力） | 后端 | docs/Tasks/task-01.8/tasks.md §未完成/移交项 |
+| fix-06 | 任务管理主页下方大面积空白方框持续遮挡；接手会话根因闭环：底面板（bottom Pane）展开且 TabPanel 无标签页呈空灰区，唯一收起开关在右侧栏「底部区」图标；用户拍板「去掉遮挡页」= 下线底面板 + 移除入口（最小侵入，保留 store 结构） | 高 | 已认领（2026-11-28 接手，spec/tasks 已落地，待「开始实施」；analysis.md R1/R2/R3 已收敛，见 issue/tasks 接手补记；与 task-01.3 同页但文件零重叠，用户拍板单独先行） | 前端 | docs/Fixs/fix-06/（analysis.md + issue/tasks 接手补记 + spec.md 接手版） |
+| fix-08 | 达梦 `fp_flight_data` 缺 `(status, parsed_time)` 索引，数据量大时列表/分页 count + 排序较慢（task-01.8 移交项） | 低 | 待立项（2026-11-28 登记并撞号订正：原误占 fix-06，实库当前仅 1 行无压力） | 后端 | docs/Tasks/task-01.8/tasks.md §未完成/移交项 |
 | fix-07 | Element Plus 内置文案为英文（分页 Total/X/page、表格空态 No Data 等）：全应用未配置中文 locale，main.js 无 locale/ElConfigProvider | 低 | 立项（2026-11-28，issue.md 已落地；D1~D3 方案候选待确认，D1 应用级 zh-cn locale 倾向） | 前端 | docs/Fixs/fix-07/（发现于 task-01.8 眼验） |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
