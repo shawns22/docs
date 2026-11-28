@@ -63,7 +63,7 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-04 | 4 个子窗口（绘图/变量选择/版本对比/余度成员）未挂 icon，dev/Linux 显示 Electron 默认图标（task-01.1 D5 收窄的回补） | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-04/（方案已定：沿用 FDEStudio.rounded.png） |
-| fix-06 | 任务管理主页下方大面积空白方框持续遮挡；接手会话根因闭环：底面板（bottom Pane）展开且 TabPanel 无标签页呈空灰区，唯一收起开关在右侧栏「底部区」图标；用户拍板「去掉遮挡页」= 下线底面板 + 移除入口（最小侵入，保留 store 结构） | 高 | 已认领（2026-11-28 接手，spec/tasks 已落地，待「开始实施」；analysis.md R1/R2/R3 已收敛，见 issue/tasks 接手补记；与 task-01.3 同页但文件零重叠，用户拍板单独先行） | 前端 | docs/Fixs/fix-06/（analysis.md + issue/tasks 接手补记 + spec.md 接手版） |
+| fix-06 | 任务管理主页下方大面积空白方框持续遮挡；接手会话根因闭环：底面板（bottom Pane）展开且 TabPanel 无标签页呈空灰区，唯一收起开关在右侧栏「底部区」图标；用户拍板「去掉遮挡页」= 下线底面板 + 移除入口（最小侵入，保留 store 结构） | 高 | 实施中（F1~F2 代码完成 2026-11-28，3 文件 lint 0 问题 + build EXIT=0；待用户眼验与提交） | 前端 | docs/Fixs/fix-06/（analysis.md + issue/tasks 接手补记 + spec.md 接手版；spec §9 实施差异 5 条） |
 | fix-08 | 达梦 `fp_flight_data` 缺 `(status, parsed_time)` 索引，数据量大时列表/分页 count + 排序较慢（task-01.8 移交项） | 低 | 待立项（2026-11-28 登记并撞号订正：原误占 fix-06，实库当前仅 1 行无压力） | 后端 | docs/Tasks/task-01.8/tasks.md §未完成/移交项 |
 | fix-07 | Element Plus 内置文案为英文（分页 Total/X/page、表格空态 No Data 等）：全应用未配置中文 locale，main.js 无 locale/ElConfigProvider | 低 | 立项（2026-11-28，issue.md 已落地；D1~D3 方案候选待确认，D1 应用级 zh-cn locale 倾向） | 前端 | docs/Fixs/fix-07/（发现于 task-01.8 眼验） |
 

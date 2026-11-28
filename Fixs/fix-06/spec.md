@@ -136,4 +136,10 @@
 
 ## 9. 实施后差异
 
-（执行后填写）
+（2026-11-28 F1~F2 实施后回填；F3 眼验/提交待用户）
+
+1. **`mainPaneSize` computed 一并移除 + 主 Pane 绑定改恒 `:size="100"`**（超出 §4 原列的 `bottomPaneSize` 范围，属必要修正）：底面板删除后 center 区仅剩单 Pane，若继续绑定旧快照的 `main.isMinimized/savedSize`（历史 localStorage 可能为 true/70），主 Pane 会被渲染成 0%/70% 直接开天窗；恒 100 是单 Pane 布局的正确性要求，非可选清理。
+2. center Splitpanes 的 `:class` 中 `main-minimized`/`bottom-minimized` 动态类一并移除（消费对象已不存在）。
+3. `onContentResized` 保留 main 分支，仅删 bottom 分支；单 Pane 下该事件实际不再触发，保留接线供未来恢复底面板。
+4. 其余与 §4 一致：`fastViewBarItems.js` 下线注释、`perspectiveOptions.js` `fastViewBars.right: []`（均附恢复指引注释）。
+5. 静态验证：3 个改动文件单独 lint **0 problems**；`npm run build` **EXIT=0**（✓ built in 19.20s）。

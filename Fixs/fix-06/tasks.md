@@ -30,10 +30,10 @@
 
 | 步骤 | 内容 | → 期望 | 状态 |
 |---|---|---|---|
-| F1.1 | `MainLayout.vue` 模板：删除 center Splitpanes 的 bottom `<Pane>`（含 `<slot name="bottom">` + `<TabPanel panel-key="bottom" />`） | 模板仅剩 main Pane；build EXIT=0 | ⏳ |
-| F1.2 | `MainLayout.vue` script：删除 `bottomPaneSize` computed 与 `onContentResized` 的 `index === 1` 分支 | 无残留引用，lint 通过 | ⏳ |
-| F1.3 | `fastViewBarItems.js`：`bottom` 注册项加下线注释（保留注册项供未来控制台功能恢复） | 注释就位 | ⏳ |
-| F2.1 | `perspectiveOptions.js`：`fastViewBars.right: ['bottom']` → `[]`（`panelStates.bottom` 保留） | 右侧栏不再渲染「底部区」图标 | ⏳ |
+| F1.1 | `MainLayout.vue` 模板：删除 center Splitpanes 的 bottom `<Pane>`（含 `<slot name="bottom">` + `<TabPanel panel-key="bottom" />`） | 模板仅剩 main Pane；build EXIT=0 | ✅（2026-11-28，主 Pane 改恒 `:size="100"`，见 spec §9.1） |
+| F1.2 | `MainLayout.vue` script：删除 `bottomPaneSize` computed 与 `onContentResized` 的 `index === 1` 分支 | 无残留引用，lint 通过 | ✅（2026-11-28，`mainPaneSize` 一并移除 + 动态类清理，见 spec §9.1/9.2） |
+| F1.3 | `fastViewBarItems.js`：`bottom` 注册项加下线注释（保留注册项供未来控制台功能恢复） | 注释就位 | ✅（2026-11-28） |
+| F2.1 | `perspectiveOptions.js`：`fastViewBars.right: ['bottom']` → `[]`（`panelStates.bottom` 保留） | 右侧栏不再渲染「底部区」图标 | ✅（2026-11-28，附恢复指引注释） |
 | F3.1 | `npm run lint` | 0 errors（本 fix 文件 0 warnings） | ⏳ |
 | F3.2 | `npm run build` | EXIT=0 | ⏳ |
 | F3.3 | 人工眼验 5 条（任务页满高无灰区无分隔线 / 右侧栏无「底部区」图标且其余入口正常 / 各页回归满高 / 旧 localStorage 快照重启灰区不复活 / 右栏其余功能正常） | 全部通过 | ⏳ |
