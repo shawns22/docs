@@ -63,6 +63,7 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-04 | 4 个子窗口（绘图/变量选择/版本对比/余度成员）未挂 icon，dev/Linux 显示 Electron 默认图标（task-01.1 D5 收窄的回补） | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-04/（方案已定：沿用 FDEStudio.rounded.png） |
+| fix-06 | 任务管理主页下方大面积空白方框持续遮挡（盖住筛选条/表格/左栏图标右半）；静态分析完成，候选根因 R1 布局 Splitpanes pane 宽度失控 / R2 页内高度链塌陷 / R3 Teleport 残留，待 DevTools 运行时定位 | 高 | 立项（2026-11-28，分析落地即停，实施待确认） | 前端 | docs/Fixs/fix-06/（analysis.md §3 候选根因 + §4 诊断步骤） |
 | fix-06 | 达梦 `fp_flight_data` 缺 `(status, parsed_time)` 索引，数据量大时列表/分页 count + 排序较慢（task-01.8 移交项） | 低 | 待立项（2026-11-28 登记，实库当前仅 1 行无压力） | 后端 | docs/Tasks/task-01.8/tasks.md §未完成/移交项 |
 | fix-07 | Element Plus 内置文案为英文（分页 Total/X/page、表格空态 No Data 等）：全应用未配置中文 locale，main.js 无 locale/ElConfigProvider | 低 | 立项（2026-11-28，issue.md 已落地；D1~D3 方案候选待确认，D1 应用级 zh-cn locale 倾向） | 前端 | docs/Fixs/fix-07/（发现于 task-01.8 眼验） |
 
