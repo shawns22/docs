@@ -10,7 +10,7 @@
 | F2 | 后端两接口实施 | ⏳ | 后端仓库 |
 | F3 | 前端入口与 API | ⏳ | routes/fastViewBarItems/perspectiveOptions/api |
 | F4 | 前端页面实施 | ⏳ | TaskFileManagementPage 等 |
-| F5 | 验证与提交 | ⏳ | 两仓 + 看板回填 |
+| F5 | 验证与提交（全部测试集中于此，紧邻提交） | ⏳ | 两仓 + 看板回填 |
 
 ## §0 开工前基线
 
@@ -39,36 +39,36 @@
 | F2.1 | 新增 ClickHouse mapper：DATA_INFO 文件分页查询（过滤/日期/排序/分页） | XML + Java mapper，语法正确 | ⏳ |
 | F2.2 | 新增 ClickHouse mapper：机型→机号两级聚合（含文件计数） | 同上 | ⏳ |
 | F2.3 | DM8 侧：按 data_id 批量查判读任务派生三态 + 已判读取规则明细（复用/扩展 EngineResultMapper） | service 组装口径正确（F2.5 curl 实测验证） | ⏳ |
-| F2.4 | `TaskFileController`：`GET /task-files/page`、`GET /task-files/plane-tree`，`@PreAuthorize task:view` | `mvn -o -pl flight-platform-app -am compile` EXIT=0 | ⏳ |
-| F2.5 | 启动后端 curl 实测两接口（带 token），贴真实响应 | code=200，数据真实、契约一致 | ⏳ |
+| F2.4 | `TaskFileController`：`GET /task-files/page`、`GET /task-files/plane-tree`，`@PreAuthorize task:view` | 代码完成并与 spec §5 契约一致（编译/实测集中在 F5） | ✅ |
 
 ## §3 流程 F3：前端入口与 API
 
 | 步骤 | 内容 | → 期望 | 状态 |
 |---|---|---|---|
-| F3.1 | `api/task/taskFile.js`：`fetchFilePage` / `fetchPlaneTree`（形状对齐原型 api.js） | lint 通过 | ⏳ |
-| F3.2 | `router/routes.js`：`/task-files` → `TaskFileManagement`（MainLayout 子路由） | 路由可达 | ⏳ |
-| F3.3 | `fastViewBarItems.js` 新入口项 + `perspectiveOptions.js` 默认 left 加 key（permission task:view） | 侧边栏出现「数据判读任务」 | ⏳ |
+| F3.1 | `api/task/taskFile.js`：`fetchFilePage` / `fetchPlaneTree`（形状对齐原型 api.js） | 函数与契约一致（lint 集中在 F5） | ✅ |
+| F3.2 | `router/routes.js`：`/task-files` → `TaskFileManagement`（MainLayout 子路由） | 路由就位（可达性验证集中在 F5） | ✅ |
+| F3.3 | `fastViewBarItems.js` 新入口项 + `perspectiveOptions.js` 默认 left 加 key（permission task:view） | 入口就位（可见性验证集中在 F5） | ✅ |
 
 ## §4 流程 F4：前端页面实施
 
 | 步骤 | 内容 | → 期望 | 状态 |
 |---|---|---|---|
-| F4.1 | `TaskFileManagementPage.vue`：头部（标题/筛选条/视图切换/刷新）+ 筛选逻辑（机型/机号防抖/任务类型段选/状态段选/日期范围/重置） | lint 通过；筛选交互正确 | ⏳ |
-| F4.2 | 树面板：机型→机号两级树（计数/展开折叠/选中）+ 拖拽分栏 180–440 + 面包屑 + 树形模式隐藏机型/机号筛选 | 与原型一致 | ⏳ |
-| F4.3 | 文件表格：12 列（含出厂编号/飞机号）+ 远程排序三态循环 + 通过情况三色 + 规则详情按钮置灰逻辑 + 行选中 | 与原型一致 | ⏳ |
-| F4.4 | 规则详情弹层（汇总 + 逐条清单）+ 右键菜单 4 项 + 分页（10/20/50 默认 20）+ 空态/骨架屏 + toast | 与原型一致 | ⏳ |
-| F4.5 | 视图切换 + localStorage 记忆（`taskFileManagement:viewMode` 默认 tree）+ 分栏宽度记忆 | 刷新恢复 | ⏳ |
-| F4.6 | `npm run lint` + `npm run build` | 0 errors / EXIT=0 | ⏳ |
+| F4.1 | `TaskFileManagementPage.vue`：头部（标题/筛选条/视图切换/刷新）+ 筛选逻辑（机型/机号防抖/任务类型段选/状态段选/日期范围/重置） | 筛选交互就位（验证集中在 F5） | ✅ |
+| F4.2 | 树面板：机型→机号两级树（计数/展开折叠/选中）+ 拖拽分栏 180–440 + 面包屑 + 树形模式隐藏机型/机号筛选 | 交互就位（与原型比对集中在 F5） | ✅ |
+| F4.3 | 文件表格：12 列（含出厂编号/飞机号）+ 远程排序三态循环 + 通过情况三色 + 规则详情按钮置灰逻辑 + 行选中 | 交互就位（与原型比对集中在 F5） | ✅ |
+| F4.4 | 规则详情弹层（汇总 + 逐条清单）+ 右键菜单 4 项 + 分页（10/20/50 默认 20）+ 空态/加载态 + toast | 交互就位（与原型比对集中在 F5） | ✅ |
+| F4.5 | 视图切换 + localStorage 记忆（`taskFileManagement:viewMode` 默认 tree）+ 分栏宽度记忆（`taskFileManagement:treeWidth`） | 恢复逻辑就位（验证集中在 F5） | ✅ |
 
 ## §5 流程 F5：验证与提交
 
 | 步骤 | 内容 | → 期望 | 状态 |
 |---|---|---|---|
-| F5.1 | 后端 `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ⏳ |
-| F5.2 | 眼验 spec §6 清单 8 条（对照 prototype/index.html） | 全部通过 | ⏳ |
-| F5.3 | 后端提交（`feat(task): …`）+ 前端提交（`feat(task): …`），各自 `git add` 具体文件 | 两个 commit hash | ⏳ |
-| F5.4 | 看板回填：task-01.3 行移 §2 + hash；spec §9 / tasks 勾选；教训追加 01 §10（如有） | 看板与文档一致 | ⏳ |
+| F5.1 | 后端 `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ✅（2026-11-28，F2 编码后即验） |
+| F5.2 | 前端 `npm run lint`（5 个改动文件 0 problems）+ `npm run build` EXIT=0 | 全绿 | ✅（2026-11-28，F3/F4 编码后即验） |
+| F5.3 | 用户重启后端加载新代码后，curl 实测 `/task-files/page`、`/task-files/plane-tree`（带 token），贴真实响应 | code=200，数据真实、契约一致 | ⏳（等后端重启） |
+| F5.4 | 人工眼验 spec §6 清单 8 条（对照 prototype/index.html） | 全部通过 | ⏳ |
+| F5.5 | 后端提交（`feat(task): …`）+ 前端提交（`feat(task): …`），各自 `git add` 具体文件 | 两个 commit hash | ⏳ |
+| F5.6 | 看板回填：task-01.3 行移 §2 + hash；spec §9 / tasks 勾选；教训追加 01 §10（如有） | 看板与文档一致 | ⏳ |
 
 ## §未完成/移交项
 

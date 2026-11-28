@@ -1,6 +1,6 @@
 # task-01.3 任务规格：数据判读任务管理多视图（树形工作区 / 列表，原型 v3）
 
-状态：**🟡 待实施**（2026-11-28，D1~D8 全部拍板，spec/tasks 已落地，待用户「开始实施」）
+状态：**🟡 实施中**（2026-11-28：F1 契约层 ✅、F2~F4 编码完成 ✅；F5 集中验证待执行——curl 实测等用户重启后端加载新代码）
 
 > 本文档为执行前快照，内容未随实施改动；实际落地与本文的差异见文末「§9 实施后差异」。
 
@@ -56,10 +56,10 @@
 | 流程 | 名称 | 目标 | 产物 | 验收判据 | 对应 spec 章节 |
 |---|---|---|---|---|---|
 | F1 | 契约层：实库核实与契约冻结 | DATA_INFO 列核实（aircraft_number/factory_number/data_size + 日期列 create_time/update_time）；判读状态/规则明细聚合口径与 taskType 来源核实；两接口契约冻结 | 契约结论（回填 §5） | 列存在性结论 + 聚合口径 + 契约确认（有缺列回报用户再议） | §5、§7 |
-| F2 | 后端两接口实施 | ClickHouse 新 mapper（文件分页 + 树聚合）+ DM8 判读聚合 + 新 Controller | `TaskFileController`（`/task-files/page`、`/task-files/plane-tree`）+ mapper/service | `mvn compile` EXIT=0；curl 实测贴响应 | §5 |
-| F3 | 前端入口与 API | 新路由 + 侧边栏入口 + API 封装 | routes + fastViewBarItems + perspectiveOptions + `api/task/taskFile.js` | lint 0 errors；侧边栏出现新入口 | §4 |
-| F4 | 前端页面实施 | 新页面完整落地（对照原型） | `TaskFileManagementPage.vue` + 子组件 | lint 0 errors + build EXIT=0；眼验比对原型 | §5、§6 |
-| F5 | 验证与提交 | 两仓验证 + 眼验清单 + 双提交 + 看板回填 | commit hash ×2 | 全绿 + 眼验通过 + 看板闭环 | §6 |
+| F2 | 后端两接口实施 | ClickHouse 新 mapper（文件分页 + 树聚合）+ DM8 判读聚合 + 新 Controller | `TaskFileController`（`/task-files/page`、`/task-files/plane-tree`）+ mapper/service | 代码完成并与 §5 契约一致（验证集中在 F5） | §5 |
+| F3 | 前端入口与 API | 新路由 + 侧边栏入口 + API 封装 | routes + fastViewBarItems + perspectiveOptions + `api/task/taskFile.js` | 入口与 API 就位（验证集中在 F5） | §4 |
+| F4 | 前端页面实施 | 新页面完整落地（对照原型） | `TaskFileManagementPage.vue` | 页面就位（lint/build/眼验集中在 F5） | §5、§6 |
+| F5 | 验证与提交（全部测试集中于此） | compile/lint/build + curl 实测 + 眼验 8 条 + 双提交 + 看板回填 | commit hash ×2 | 全绿 + 眼验通过 + 看板闭环 | §6 |
 
 ## 2. 规格来源与出入
 
@@ -170,4 +170,20 @@
 
 ## 9. 实施后差异
 
-（执行后填写）
+（2026-11-28 F1~F4 实施后回填；F5 集中验证待执行）
+
+### 9.1 F1 契约层核实结论（已冻结）
+
+1. **DATA_INFO 列核实（实库 DESCRIBE，2026-11-28）**：`aircraft_number`（飞机号）/`factory_number`（出厂编号）/`data_size`（文件大小，Int32）/**`create_time`（DateTime，日期列直接可用，无需 update_time 兜底）** 全部存在；另有 parse_status/associated_state/record_type/icd_version/plane_type/plane_code 等。
+2. **三态派生口径（冻结）**：存在 PENDING/RUNNING/CANCELLING → `judging`；存在 COMPLETED → `judged`；无任务或仅有 FAILED/CANCELLED（无判读结果）→ `unjudged`。规则明细 = 该 data_id 最新 COMPLETED 任务的 `fp_engine_result`（result_type='RULE_JUDGMENT'，经 `EngineResultMapper.selectAccepted`）payload JSON `rules[]` 映射：ruleName→name、judgmentStatus(PASSED/FAILED/其他)→passed/failed/abnormal、message 兜底 description→note；汇总由明细统计派生（与弹层严格一致）。
+3. **taskType 来源（命中）**：`fp_judgement_task.creation_type`（`TaskCreationType.MANUAL/AUTO`），响应转小写 manual/auto。
+4. **关联键实锤**：任务详情接口 `dataId = b0c1d2e3-…` 与 ClickHouse `DATA_INFO.data_id` 一致。
+
+### 9.2 实施差异与设计决策
+
+1. **分页架构**：采用「CH 全量精简查询 + DM8 全量任务状态聚合 + Java 内存过滤/排序/分页」——判读状态/任务类型在达梦侧，CH 单库无法过滤分页；DATA_INFO 为目录级表（当前 1 行，量级为文件数级别）可接受。数据量显著增大后再演进为 CH 侧过滤 + dataId 集合下推。
+2. **ClickHouseMyBatisConfig 追加 1 个 `MapperFactoryBean`**（taskFileClickHouseMapper）：**Z1/Z2 受保护设计原样保留**（SqlSessionTemplate 不暴露、每 mapper 独立工厂），仅按既有模式追加注册；新 CH mapper 接口置于 `business/task/adapter/`（不入 `**.mapper` 扫描，避免绑到达梦默认会话）。
+3. **DM8 mapper 新增** `TaskFileJudgeMapper`（`**.mapper` 包 + @Mapper，由 ApplicationConfig 扫描注册），查询全量任务状态行（任务级行数，Java 分组），避免巨型 IN 下推。
+4. **环境绕过**：本机 checkout 缺 `resources/browsers` 目录（约 996MB 浏览器二进制未检出）导致 `mvn install` 的 antrun copy 失败，已创建**空目录**绕过（本地行为，仓库无改动）。
+5. **验证集中原则落地（2026-11-28 用户指令）**：本任务 tasks.md 已重排——各实施流程不再混排 lint/build/实测步骤，全部收敛到 F5（紧邻提交之前）；该原则已增补进 01 §3.1.1/§3.5。
+6. 当前测试库 DATA_INFO 仅 1 行（data_size=0、三列为空串、create_time 为 epoch），属数据稀疏非代码问题；前端 formatSize 对 ≤0 显示「—」。
