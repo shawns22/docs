@@ -1,0 +1,81 @@
+# task-01.3 任务清单：数据判读任务管理多视图（原型 v3）
+
+状态：🟡 待实施（2026-11-28，spec 已落地，待用户「开始实施」）
+
+## §0 开工前基线
+
+- 前端 / 后端独立仓库各自提交；工作区他人未提交改动视而不见（01 §13.4）
+- 原型基准：`docs/Tasks/task-01.3/prototype/`（v3）；旧 `interface-prototype.html` 与 `analysis.md` 为历史依据
+- 用户决策 D1~D8 已全部拍板（详见 spec §3）：
+  - D1 侧边栏新增独立入口，旧任务管理页保留互不干涉
+  - D2 数据源 = ClickHouse DATA_INFO（三列实库核实，缺列回报）
+  - D3=3a 后端实做判读聚合接口；D4=4a 后端树聚合接口
+  - D5 查看详情预留；D6 出厂编号/飞机号显示（表头 12 列）；D7 报告操作预留
+  - D8 命名：路由 `/task-files`、入口「数据判读任务」、标题「数据判读任务管理」、权限 task:view
+
+## §1 流程 F1：契约层（实库核实 + 契约冻结）
+
+| 步骤 | 内容 | → 期望 | 状态 |
+|---|---|---|---|
+| F1.1 | 实库核实 DATA_INFO 列：aircraft_number / factory_number / data_size 是否存在（JDBC/HTTP 直查 `DESCRIBE TABLE` 或 SELECT 1 行） | 三列存在性结论回填 spec §5；缺任一列 ⇒ **停下回报用户** | ⏳ |
+| F1.2 | 核实判读状态/规则明细聚合口径：`fp_judgement_task` 按 data_id 的状态分布 + `EngineResultMapper` 规则明细结构；冻结三态派生规则（终态含失败怎么算） | 聚合口径写入 spec §5（实施后回填） | ⏳ |
+| F1.3 | 核实 taskType（手动/自动）来源：判读任务创建方式（HTTP 手动 vs 消息自动触发）有无可判字段 | 结论回填；无来源 ⇒ 页面先按「—」渲染并回报 | ⏳ |
+| F1.4 | 两接口契约冻结（`/task-files/page`、`/task-files/plane-tree` req/resp 形状 = spec §5） | 契约确认，进入 F2 | ⏳ |
+
+## §2 流程 F2：后端两接口实施
+
+| 步骤 | 内容 | → 期望 | 状态 |
+|---|---|---|---|
+| F2.1 | 新增 ClickHouse mapper：DATA_INFO 文件分页查询（过滤/日期/排序/分页） | XML + Java mapper，语法正确 | ⏳ |
+| F2.2 | 新增 ClickHouse mapper：机型→机号两级聚合（含文件计数） | 同上 | ⏳ |
+| F2.3 | DM8 侧：按 data_id 批量查判读任务派生三态 + 已判读取规则明细（复用/扩展 EngineResultMapper） | service 组装单测口径正确（curl 验证） | ⏳ |
+| F2.4 | `TaskFileController`：`GET /task-files/page`、`GET /task-files/plane-tree`，`@PreAuthorize task:view` | `mvn -o -pl flight-platform-app -am compile` EXIT=0 | ⏳ |
+| F2.5 | 启动后端 curl 实测两接口（带 token），贴真实响应 | code=200，数据真实、契约一致 | ⏳ |
+
+## §3 流程 F3：前端入口与 API
+
+| 步骤 | 内容 | → 期望 | 状态 |
+|---|---|---|---|
+| F3.1 | `api/task/taskFile.js`：`fetchFilePage` / `fetchPlaneTree`（形状对齐原型 api.js） | lint 通过 | ⏳ |
+| F3.2 | `router/routes.js`：`/task-files` → `TaskFileManagement`（MainLayout 子路由） | 路由可达 | ⏳ |
+| F3.3 | `fastViewBarItems.js` 新入口项 + `perspectiveOptions.js` 默认 left 加 key（permission task:view） | 侧边栏出现「数据判读任务」 | ⏳ |
+
+## §4 流程 F4：前端页面实施
+
+| 步骤 | 内容 | → 期望 | 状态 |
+|---|---|---|---|
+| F4.1 | `TaskFileManagementPage.vue`：头部（标题/筛选条/视图切换/刷新）+ 筛选逻辑（机型/机号防抖/任务类型段选/状态段选/日期范围/重置） | lint 通过；筛选交互正确 | ⏳ |
+| F4.2 | 树面板：机型→机号两级树（计数/展开折叠/选中）+ 拖拽分栏 180–440 + 面包屑 + 树形模式隐藏机型/机号筛选 | 与原型一致 | ⏳ |
+| F4.3 | 文件表格：12 列（含出厂编号/飞机号）+ 远程排序三态循环 + 通过情况三色 + 规则详情按钮置灰逻辑 + 行选中 | 与原型一致 | ⏳ |
+| F4.4 | 规则详情弹层（汇总 + 逐条清单）+ 右键菜单 4 项 + 分页（10/20/50 默认 20）+ 空态/骨架屏 + toast | 与原型一致 | ⏳ |
+| F4.5 | 视图切换 + localStorage 记忆（`taskFileManagement:viewMode` 默认 tree）+ 分栏宽度记忆 | 刷新恢复 | ⏳ |
+| F4.6 | `npm run lint` + `npm run build` | 0 errors / EXIT=0 | ⏳ |
+
+## §5 流程 F5：验证与提交
+
+| 步骤 | 内容 | → 期望 | 状态 |
+|---|---|---|---|
+| F5.1 | 后端 `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ⏳ |
+| F5.2 | 眼验 spec §6 清单 8 条（对照 prototype/index.html） | 全部通过 | ⏳ |
+| F5.3 | 后端提交（`feat(task): …`）+ 前端提交（`feat(task): …`），各自 `git add` 具体文件 | 两个 commit hash | ⏳ |
+| F5.4 | 看板回填：task-01.3 行移 §2 + hash；spec §9 / tasks 勾选；教训追加 01 §10（如有） | 看板与文档一致 | ⏳ |
+
+## §未完成/移交项
+
+| 项 | 原因 | 移交给 | 看板编号 |
+|---|---|---|---|
+| （实施中如发现再补） | | | |
+
+## §决策记录
+
+| ID | 决策 | 结果 |
+|---|---|---|
+| D1~D8 | 见 spec §3（2026-11-28 用户逐项拍板） | ✅ 全部锁定 |
+
+## §关键证据
+
+（执行后填写：F1 实库核实结论、curl 实测输出、lint/build 输出、眼验记录）
+
+## §实施记录
+
+（执行后填写：踩坑、订正、临时代码去向）
