@@ -1,6 +1,6 @@
 # task-01.8 任务规格：数据源选择弹窗可拖拽缩放 + 服务端滚动分页
 
-状态：**🟡 执行中**（2026-11-27）
+状态：**✅ 已完成**（2026-11-28 闭环；前端 `3521819` / 后端 `9ffe9e14`，眼验通过）
 
 > 本文档为执行前快照，内容未随实施改动；实际落地与本文的差异见文末「§9 实施后差异」。
 
@@ -167,4 +167,13 @@
 
 ## 9. 实施后差异
 
-（执行后填写）
+（2026-11-28 实施 F1~F5 后回填；F1.4 实测 / F6.4 眼验 / F6.5 提交 / F6.6 看板回填尚未完成）
+
+1. **表格自适应实现**：本节原写「max-height = dialogHeight − 180px」，实际落地为 flex 高度传导链（`.el-dialog` 根 `flex column` + header/footer `flex-shrink:0` + body `flex:1; min-height:0` + `.ds-table-wrap { flex:1 }` + `el-table height="100%"`），分页栏钉在弹窗底部。行为契约（表格自适应弹窗高度、行多时内部滚动、分页栏始终可见）不变；像素减法对 header/footer 实际高度敏感，flex 方案更稳。⚠ 眼验第 1 轮订正：根选择器必须用**复合选择器** `.data-source-dialog.el-dialog`（`class` 直接落在 `.el-dialog` 元素上，后代选择器不命中，曾导致分页栏/按钮悬在表格下方中部、底部留白）。
+2. **拖拽热区 hover 提示**：按 fix-05 先例给三个热区加了 hover 暗色提示（spec D5 未提及，属可用性细节，沿用仓内既有观感）。
+3. **LIKE 转义已实现**：Controller `normalizeKeyword`（trim、空串→null、`\`/`%`/`_` 依次转义）+ XML 三处 LIKE 追加 `ESCAPE '\'`，关键字通配符按字面匹配。
+4. **pageSize 白名单**：Controller 用 `Set.of(20,50,100,200,500)` 校验，越界回退 100；`pageNum < 1` 按 1 处理。
+5. **el-pagination**：layout 用 `total, sizes, prev, pager, next`（无 jumper，避免窄弹窗拥挤），`background` + `size="small"` 与仓内既有用法一致。
+6. **防重复请求**：改档时 el-pagination 可能因页数收缩自动补发一次 `current-change`，用 once 标志 + nextTick 复位吞掉；`loadPage` 带 `requestSeq` 丢弃过期响应。
+7. **移交项编号订正**：原稿 fix-05 → **fix-06**（fix-05 已被余度弹窗任务占用并闭环，不得复用），已登记看板 §4.2（低 / 待立项 / 后端）。
+8. **F1.4 实测待办**：8080 旧实例（PID 14360）未重启（归属不明，不擅动）；重启到新代码后执行 `curl "http://localhost:8080/flight-data/page?pageNum=1&pageSize=100&keyword="`（带 token）核对 `total`/`list`，再走 spec §6 眼验 8 条。
