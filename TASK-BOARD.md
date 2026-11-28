@@ -13,7 +13,7 @@
 | ✅ 已闭环任务 | **7** |
 | 🚧 执行中任务 | **1** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **5** |
+| 📌 待修问题（已登记） | **6** |
 | ❓ 待答复开放问题 | **0** |
 | 📄 已归档闭环问题 | **4** |
 
@@ -64,6 +64,7 @@
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-04 | 4 个子窗口（绘图/变量选择/版本对比/余度成员）未挂 icon，dev/Linux 显示 Electron 默认图标（task-01.1 D5 收窄的回补） | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-04/（方案已定：沿用 FDEStudio.rounded.png） |
 | fix-08 | 达梦 `fp_flight_data` 缺 `(status, parsed_time)` 索引，数据量大时列表/分页 count + 排序较慢（task-01.8 移交项） | 低 | 待立项（2026-11-28 登记并撞号订正：原误占 fix-06，实库当前仅 1 行无压力） | 后端 | docs/Tasks/task-01.8/tasks.md §未完成/移交项 |
+| fix-09 | `PanelActions.vue` 面板操作组件无任何使用方（死代码，内含 toggleMinimize 旧接线）；随底面板下线（fix-06）后确认废弃 | 低 | 待立项（2026-11-28 登记，fix-06 移交项） | 前端 | docs/Fixs/fix-06/tasks.md §移交项 |
 | fix-07 | Element Plus 内置文案为英文（分页 Total/X/page、表格空态 No Data 等）：全应用未配置中文 locale，main.js 无 locale/ElConfigProvider | 低 | 立项（2026-11-28，issue.md 已落地；D1~D3 方案候选待确认，D1 应用级 zh-cn locale 倾向） | 前端 | docs/Fixs/fix-07/（发现于 task-01.8 眼验） |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
