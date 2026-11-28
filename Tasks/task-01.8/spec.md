@@ -48,7 +48,7 @@
 ### 本任务不碰什么
 
 - `GET /flight-data/list` 响应结构与 `DrawingView.vue`、`TemplateLogicTreeCanvas.vue` 的取数逻辑
-- 后端 `fp_flight_data` 建表脚本与索引（索引缺失另立 fix-08 登记到看板 §4.2）
+- 后端 `fp_flight_data` 建表脚本与索引（索引缺失曾登记 fix-08，2026-11-28 用户拍板撤销不立项）
 - 其他弹窗/对话框的样式与交互
 
 ## 1.3 任务分解（流程 → 步骤）
@@ -159,7 +159,7 @@
 | 弹窗尺寸记忆值被用户拖到极端（如超视口），再次打开可见区异常 | 打开时裁剪到 [480,1200]×[320,900] 并不超过视口 90% |
 | 选中 ID 跨页后当前页不存在，用户困惑 | D6 提示拒绝确认，引导在当前页重新选择 |
 | 后端 `PageInfo` 被 `unwrapResponse` 平铺后 `res.data` 可能被覆盖 | `unwrapResponse` 会把 `body.data`（PageInfo）平铺到顶层，`res.total/list/pages` 可直取；`res.code` 由信封字段保留，无冲突 |
-| 达梦 `(status, parsed_time)` 索引未建，全量数据量大时分页 count + 排序较慢 | 实库当前仅 1 行，本期无压力；索引缺失另立 **fix-08** 登记到看板 §4.2，不阻塞本任务 |
+| 达梦 `(status, parsed_time)` 索引未建，全量数据量大时分页 count + 排序较慢 | 实库当前仅 1 行，本期无压力；索引缺失曾登记 **fix-08**，2026-11-28 用户拍板撤销不立项，不阻塞本任务 |
 
 ## 8. 待澄清项
 
@@ -176,4 +176,5 @@
 5. **el-pagination**：layout 用 `total, sizes, prev, pager, next`（无 jumper，避免窄弹窗拥挤），`background` + `size="small"` 与仓内既有用法一致。
 6. **防重复请求**：改档时 el-pagination 可能因页数收缩自动补发一次 `current-change`，用 once 标志 + nextTick 复位吞掉；`loadPage` 带 `requestSeq` 丢弃过期响应。
 7. **移交项编号订正**：原稿 fix-05 → fix-06 → **fix-08**（两轮订正：fix-05 已被余度弹窗任务占用并闭环；fix-06 又与「任务管理页空白遮挡」问题撞号，最终定 fix-08），已登记看板 §4.2（低 / 待立项 / 后端）。
+   **最终处置（2026-11-28）**：用户拍板撤销登记、不立项（实库仅 1 行无压力）；fix-08 编号作废，登记行已删除。
 8. **F1.4 实测待办**：8080 旧实例（PID 14360）未重启（归属不明，不擅动）；重启到新代码后执行 `curl "http://localhost:8080/flight-data/page?pageNum=1&pageSize=100&keyword="`（带 token）核对 `total`/`list`，再走 spec §6 眼验 8 条。
