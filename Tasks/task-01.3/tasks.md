@@ -1,6 +1,6 @@
 # task-01.3 任务清单：数据判读任务管理多视图（原型 v3）
 
-状态：🟡 待实施（2026-11-28，spec 已落地，待用户「开始实施」）
+状态：✅ 已闭环（2026-11-29；前端 `552853a` / 后端 `ad5b7756` / mock 收尾 `44d2da2`，F1~F5 全部完成，眼验通过）
 
 ## §流程进度总览
 
@@ -66,9 +66,9 @@
 | F5.1 | 后端 `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ✅（2026-11-28，F2 编码后即验） |
 | F5.2 | 前端 `npm run lint`（5 个改动文件 0 problems）+ `npm run build` EXIT=0 | 全绿 | ✅（2026-11-28，F3/F4 编码后即验） |
 | F5.3 | 用户重启后端加载新代码后，curl 实测 `/task-files/page`、`/task-files/plane-tree`（带 token），贴真实响应 | code=200，数据真实、契约一致 | ✅（2026-11-29 实测 code=200：plane-tree 返回 机型1/B737/1 文件；page 返回该文件 judgeStatus=judged + judgeSummary{1通过,2未通过,0异常,total:3} + rules[] 3 条真实明细 + taskType=manual；首轮 500 根因为 CH mapper XML 漏建（教训 #37），补建后实测通过） |
-| F5.4 | 人工眼验 spec §6 清单 8 条（对照 prototype/index.html） | 全部通过 | ⏳ |
-| F5.5 | 后端提交（`feat(task): …`）+ 前端提交（`feat(task): …`），各自 `git add` 具体文件 | 两个 commit hash | ⏳ |
-| F5.6 | 看板回填：task-01.3 行移 §2 + hash；spec §9 / tasks 勾选；教训追加 01 §10（如有） | 看板与文档一致 | ⏳ |
+| F5.4 | 人工眼验 spec §6 清单 8 条（对照 prototype/index.html） | 全部通过 | ✅（2026-11-29 用户确认「我验证过，没问题」；眼验共 5 轮反馈全部修复，详见 §实施记录/关键证据） |
+| F5.5 | 后端提交（`feat(task): …`）+ 前端提交（`feat(task): …`），各自 `git add` 具体文件 | 两个 commit hash | ✅（2026-11-29：后端 `ad5b7756`（16 文件 +674，未夹带他人改动）/ 前端 `552853a`（8 文件 +1561）；mock 默认关闭收尾 `44d2da2`） |
+| F5.6 | 看板回填：task-01.3 行移 §2 + hash；spec §9 / tasks 勾选；教训追加 01 §10（如有） | 看板与文档一致 | ✅（2026-11-29：移 §2（已闭环 7→8、执行中 1→0）；教训 #36/#37 已入 01 §10.2） |
 
 ## §未完成/移交项
 
@@ -83,6 +83,9 @@
 | D1~D8 | 见 spec §3（2026-11-28 用户逐项拍板） | ✅ 全部锁定 |
 
 ## §关键证据（接手版）
+
+- 提交（2026-11-29 闭环）：后端 `ad5b7756` feat(task)（16 文件 +674：Controller/Service/CH+DM mapper/DTO/XML/配置 Bean）；前端 `552853a` feat(task)（8 文件 +1561：页面/路由/入口/API/mock 层）；mock 默认关闭收尾 `44d2da2`
+- 眼验结论（F5.4）：共 5 轮反馈全部修复——①标题/侧边栏命名「任务管理」+排序 icd→模板→新→旧→其余；②头部单行紧凑布局（机型/机号 110px、日期 280px）；③「重置」标准按钮；④dev 模拟数据层（39 文件，两处覆盖）；⑤CH mapper XML 漏建 500 修复。用户最终确认「我验证过，没问题」
 
 
 - curl 实测（2026-11-29，F5.3）：`GET /task-files/plane-tree` → `{"code":200,"data":[{"planeType":"机型1","planeCode":"B737","fileCount":"1"}]}`；`GET /task-files/page?pageNum=1&pageSize=20` → 该文件 judgeStatus=judged、judgeSummary={passed:1,failed:2,abnormal:0,total:3}、rules 3 条（Rule 1 failed/Rule 2 passed/Rule 3 failed）、taskType=manual、dataId 与 CH DATA_INFO 一致
