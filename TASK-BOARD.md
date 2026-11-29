@@ -13,7 +13,7 @@
 | ✅ 已闭环任务 | **8** |
 | 🚧 执行中任务 | **0** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **2** |
+| 📌 待修问题（已登记） | **3** |
 | ❓ 待答复开放问题 | **0** |
 | 📄 已归档闭环问题 | **7** |
 
@@ -63,6 +63,7 @@
 |---|---|---|---|---|---|
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
+| fix-11 | 模板编辑器脏标签点 X（及右键关闭/关闭其他/关闭全部）直接关闭无保存提示，未保存修改静默丢失；「返回模板管理」走路由守卫有提示，行为不一致。根因：TabPanel 四条关闭路径直连 removeTab 零 dirty 检查。**范围仅模板编辑器，ICD 不在本次范畴（用户拍板）** | 中 | 执行中（2026-11-29 F1 实施完成：TabPanel 可选钩子 + TemplateEditPage 守卫，lint/build 绿，待眼验） | 前端 | docs/Fixs/fix-11/ |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
