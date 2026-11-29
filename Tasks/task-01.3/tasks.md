@@ -88,6 +88,7 @@
 - curl 实测（2026-11-29，F5.3）：`GET /task-files/plane-tree` → `{"code":200,"data":[{"planeType":"机型1","planeCode":"B737","fileCount":"1"}]}`；`GET /task-files/page?pageNum=1&pageSize=20` → 该文件 judgeStatus=judged、judgeSummary={passed:1,failed:2,abnormal:0,total:3}、rules 3 条（Rule 1 failed/Rule 2 passed/Rule 3 failed）、taskType=manual、dataId 与 CH DATA_INFO 一致
 - 眼验反馈（2026-11-28/29，三轮）：第 1 轮=页面名/侧边栏 label 改「任务管理」✅、侧边栏排序 icd→模板→新任务管理→其余 ✅（FastViewBar 固定数组重排）、头部自适应诉求——⚠ 当轮批量编辑脚本在第 3 步断言失败中断，**头部 CSS 改动未实际落地**（流程记录误记为已修复，此处订正）；第 2 轮=两行布局（用户否决「更丑」）；**第 3 轮（最终，2026-11-29）=回单行紧凑布局**：机型/机号 150→110px、日期 340→280px、头部 flex-wrap 兜底，lint 0 问题/build EXIT=0
 - F5.3 首轮 500 教训：CH mapper XML 漏建（教训 #37 已入 01 §10.2）；RuoYi Long→字符串序列化导致前端 fileCount 聚合拼接，已在 planeTreeEntries 统一 Number() 转换
+- 眼验反馈第 4 轮（2026-11-29）：「重置」从文字链接改为标准按钮（与「刷新」同款式）；语义确认为重置全部筛选条件（机型/机号/任务类型/处理状态/日期范围回默认并回第 1 页），非仅日期——已向用户说明；lint 0 问题/build EXIT=0
 - F5.3 首轮 500 教训：CH mapper XML 漏建（教训 #37 已入 01 §10.2）；RuoYi Long→字符串序列化导致前端 fileCount 聚合拼接，已在 planeTreeEntries 统一 Number() 转换
 
 （执行后填写：F1 实库核实结论、curl 实测输出、lint/build 输出、眼验记录）
