@@ -1,6 +1,6 @@
 # fix-11 任务清单：模板编辑器脏标签关闭守卫（保存确认）
 
-状态：🚧 执行中（2026-11-29 立项；F1 实施完成，F2.1/F2.2 绿，待眼验）
+状态：✅ 已闭环（2026-11-29；前端 `3207047`，F1~F2 全部完成，眼验通过）
 
 ## §流程进度总览
 
@@ -30,9 +30,9 @@
 |---|---|---|---|
 | F2.1 | `npm run lint` | 0 errors | ✅（2026-11-29，两改动文件 eslint 直跑 0 problems） |
 | F2.2 | `npm run build` | EXIT=0 | ✅（2026-11-29，built in 31.73s，EXIT=0） |
-| F2.3 | 人工眼验（spec §5 第 3 条①~⑤：三选项两态、批量逐个、真实落库、只读不受守卫、ICD/其他面板零回归、返回模板管理不回归） | 全部通过 | ⏳ |
-| F2.4 | 前端仓库单独提交（`fix(template): …（fix-11）`，只 add 2 个改动文件） | commit hash | ⏳ |
-| F2.5 | 看板回填：fix-11 行移 §5 归档 + hash + 计数更新 | 看板与文档一致 | ⏳ |
+| F2.3 | 人工眼验（spec §5 第 3 条①~⑤：三选项两态、批量逐个、真实落库、只读不受守卫、ICD/其他面板零回归、返回模板管理不回归） | 全部通过 | ✅（2026-11-29 用户确认「效果可以，可以闭环了」） |
+| F2.4 | 前端仓库单独提交（`fix(template): …（fix-11）`，只 add 2 个改动文件） | commit hash | ✅（2026-11-29：前端 `3207047`，2 文件 +60/−11） |
+| F2.5 | 看板回填：fix-11 行移 §5 归档 + hash + 计数更新 | 看板与文档一致 | ✅（2026-11-29） |
 
 ## §决策记录
 
@@ -46,4 +46,8 @@
 
 ## §关键证据
 
-（实施后回填）
+- 改动（2026-11-29）：2 文件 +60/−11——TabPanel 可选 `beforeTabClose` 钩子 + 四条关闭路径接入（`confirmTabRemove`/`removeTabWithGuard`，批量两路径逐个守卫迭代）；TemplateEditPage `confirmTabClose` 守卫实现 + `:before-tab-close` 传入
+- lint/build：两文件 eslint 直跑 0 problems；build EXIT=0（31.73s）
+- 提交：前端 `3207047` fix(template)；docs `82aaa83`（立项+F1）、闭环 docs 提交见看板
+- 眼验（F2.3）：用户确认「效果可以，可以闭环了」
+- 范围纪律：ICD 三个详情组件 / panelStore / MainLayout / IcdWorkspace / TemplateLogicWorkspace 零改动（用户拍板 ICD 不在本次范畴）

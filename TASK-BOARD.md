@@ -13,9 +13,9 @@
 | ✅ 已闭环任务 | **8** |
 | 🚧 执行中任务 | **0** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **3** |
+| 📌 待修问题（已登记） | **2** |
 | ❓ 待答复开放问题 | **0** |
-| 📄 已归档闭环问题 | **7** |
+| 📄 已归档闭环问题 | **8** |
 
 > ⚠ **铁律**：§1 的计数必须等于 §2/§3/§4 的实际行数。不等即说明漏更新，**当场补齐**。
 > ⚠ 本项目**不设独立的遗留项登记册** —— 问题清单即本表 §4.2，编号即 `Fixs/` 目录的 `fix-<编号>`。
@@ -63,7 +63,6 @@
 |---|---|---|---|---|---|
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
-| fix-11 | 模板编辑器脏标签点 X（及右键关闭/关闭其他/关闭全部）直接关闭无保存提示，未保存修改静默丢失；「返回模板管理」走路由守卫有提示，行为不一致。根因：TabPanel 四条关闭路径直连 removeTab 零 dirty 检查。**范围仅模板编辑器，ICD 不在本次范畴（用户拍板）** | 中 | 执行中（2026-11-29 F1 实施完成：TabPanel 可选钩子 + TemplateEditPage 守卫，lint/build 绿，待眼验） | 前端 | docs/Fixs/fix-11/ |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
@@ -84,6 +83,7 @@
 | fix-07 | Element Plus 内置文案英文（分页 Total/X/page、表格空态 No Data 等）：全应用未配置中文 locale；D1 应用级 zh-cn locale（main.js 一行） | 2026-11-29 | 前端 ca689cf | docs/Fixs/fix-07/ | 闭环：影响面复核修正（真暴露=监控各页+数据源弹窗 2 类）；lint 0 问题/build EXIT=0，眼验通过 |
 | fix-04 | 4 个子窗口（绘图/变量选择/版本对比/余度成员）未挂 icon：同主窗口写法挂 FDEStudio.rounded.png（linux/win32 平台条件） | 2026-11-29 | 前端 403ebbb | docs/Fixs/fix-04/ | 闭环：4 文件各 +2 行；lint 0 问题/build EXIT=0，眼验通过；task-01.1 D5 收窄回补完成 |
 | fix-10 | 模板编辑页：空页新增规则/拖拽创建条件后自动弹出底部属性视图（阶段模板同样生效）+ 定位新条件行 +「Properties」标签与右键菜单首项改名中文 | 2026-11-29 | 前端 103b657 | docs/Fixs/fix-10/ | 闭环：2 轮眼验反馈迭代（拖拽定位修正——insertion 命令 redo 已自动选中新行；阶段模板生效；菜单首项改名）；复用既有 showSelectedProperties(forceOpen) 机制零新状态 |
+| fix-11 | 模板编辑器脏标签点 X（及右键关闭/关闭其他/关闭全部）直接关闭无保存提示，未保存修改静默丢失；「返回模板管理」走路由守卫有提示，行为不一致。根因：TabPanel 四条关闭路径直连 removeTab 零 dirty 检查 | 2026-11-29 | 前端 3207047 | docs/Fixs/fix-11/ | 闭环：范围仅模板编辑器（ICD 不在范畴，用户拍板）；TabPanel 可选 `beforeTabClose` 钩子 + TemplateEditPage `confirmTabClose` 三选项守卫（谓词同 confirmLeave，保存失败不关）；批量关闭逐个确认取消中止；lint/build EXIT=0，眼验通过 |
 ---
 
 ## §6 维护提示
