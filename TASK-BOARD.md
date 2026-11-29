@@ -13,7 +13,7 @@
 | ✅ 已闭环任务 | **8** |
 | 🚧 执行中任务 | **0** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **2** |
+| 📌 待修问题（已登记） | **3** |
 | ❓ 待答复开放问题 | **0** |
 | 📄 已归档闭环问题 | **8** |
 
@@ -63,6 +63,7 @@
 |---|---|---|---|---|---|
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
+| fix-12 | 两类模板编辑器右键菜单「Group」改「新建分组」；分组行菜单两项同名 Group（add-child-group 与 add-sibling-group 标签都写死 'Group'），去掉第二个（同级分组项）。8 处标签全在 TemplateLogicTreeCanvas.vue | 低 | 立项（2026-11-29，issue 已落地，需求明确直接实施） | 前端 | docs/Fixs/fix-12/ |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
