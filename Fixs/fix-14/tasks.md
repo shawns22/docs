@@ -32,5 +32,6 @@
 
 - 铺开批替换（2026-11-29）：试点范围外 10 文件同规则 sed——AppLoading / UpdateDialog / MessageTree / PlotModeCards / ChartPanel / ProblemsPanel / DrawingView / ReportTable / ReportFilterBar / DictionaryManagementPage
 - 全 src 终验：`#909399` / `#94a3b8` 零残留（`color:` 口径）；试点文件内 `border-color: #94a3b8` ×2 按 D4 保留（边框非文字）
-- `eslint` 10 改动 vue：0 errors；`npm run build` EXIT=0（20.11s）
-- 待眼验（其余界面抽查：绘图/报表/系统字典/弹窗）后提交② + 看板回填
+- **D7 加深一档（铺开批眼验反馈「字体还是灰」后）**：base.css `--el-text-color-regular: #47494f`（新）+ `--el-text-color-secondary` #6b6e75→#51545b；硬编码 `color: #606266` → `#47494f` ×30 行（绘图工具栏/变量表/ICD 详情/弹窗等）
+- `eslint` 改动 vue：0 errors；`npm run build` EXIT=0（40.89s）
+- 待眼验（重点绘图页 + 其余界面抽查）后提交② + 看板回填
