@@ -13,7 +13,7 @@
 | ✅ 已闭环任务 | **8** |
 | 🚧 执行中任务 | **0** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **2** |
+| 📌 待修问题（已登记） | **3** |
 | ❓ 待答复开放问题 | **0** |
 | 📄 已归档闭环问题 | **6** |
 
@@ -62,6 +62,7 @@
 | 编号 | 一句话 | 等级 | 状态 | 承接 | 详见 |
 |---|---|---|---|---|---|
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
+| fix-10 | 模板编辑页：空页新增规则/拖拽创建条件后自动弹出底部属性视图 +「Properties」标签改名「属性」 | 低 | 立项（2026-11-29，issue/tasks 已落地，锚点已核实，待「开始实施」） | 前端 | docs/Fixs/fix-10/ |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
