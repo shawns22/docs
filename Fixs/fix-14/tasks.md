@@ -30,5 +30,7 @@
 
 ## §F3/F4（铺开批）
 
-- 其余命中文件同规则替换（全 src 最终三旧值零残留）
-- lint/build + 眼验（其余界面抽查）+ 提交② + 看板回填
+- 铺开批替换（2026-11-29）：试点范围外 10 文件同规则 sed——AppLoading / UpdateDialog / MessageTree / PlotModeCards / ChartPanel / ProblemsPanel / DrawingView / ReportTable / ReportFilterBar / DictionaryManagementPage
+- 全 src 终验：`#909399` / `#94a3b8` 零残留（`color:` 口径）；试点文件内 `border-color: #94a3b8` ×2 按 D4 保留（边框非文字）
+- `eslint` 10 改动 vue：0 errors；`npm run build` EXIT=0（20.11s）
+- 待眼验（其余界面抽查：绘图/报表/系统字典/弹窗）后提交② + 看板回填
