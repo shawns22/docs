@@ -1,6 +1,6 @@
 # fix-10 任务清单：创建/拖拽后自动弹出属性视图 + Properties 改名「属性」
 
-状态：🟡 待实施（2026-11-29，需求与锚点已核实，待用户「开始实施」）
+状态：🟡 实施完成待眼验（2026-11-29，F1 完成、F2.1/F2.2 集中验证通过）
 
 ## §流程进度总览
 
@@ -20,16 +20,16 @@
 
 | 步骤 | 内容 | → 期望 | 状态 |
 |---|---|---|---|
-| F1.1 | 新增规则路径：插入命令完成后调用 `showSelectedProperties(true)`（新行已由 `createInsertCommand` 自动 `selectRow`）。**行为口径（用户 2026-11-29 精化）**：面板未弹出 → 自动弹出；已显示 → 仅定位/跟随到新创建的行 | 两态表现符合口径 | ⏳ |
-| F1.2 | 拖拽条件路径：`addKeywordConditions` 完成后确保目标行选中（拖放不改变选中态时显式 `selectRow(targetRow)`），再按同一口径处理 | 两态表现符合口径 | ⏳ |
-| F1.3 | 标签命名：Workspace 标签 `'Properties'` → `'属性'`（validation「问题」不变）；3 个属性组件兜底标题同步 | 界面无英文 Properties 残留 | ⏳ |
+| F1.1 | 新增规则路径：插入命令完成后调用 `showSelectedProperties(true)`（新行已由 `createInsertCommand` 自动 `selectRow`）。**行为口径（用户 2026-11-29 精化）**：面板未弹出 → 自动弹出；已显示 → 仅定位/跟随到新创建的行 | 两态表现符合口径 | ✅（2026-11-29，仅 rule 模式触发，阶段模式不在需求范围） |
+| F1.2 | 拖拽条件路径：`addKeywordConditions` 完成后确保目标行选中（拖放不改变选中态时显式 `selectRow(targetRow)`），再按同一口径处理 | 两态表现符合口径 | ✅（2026-11-29） |
+| F1.3 | 标签命名：Workspace 标签 `'Properties'` → `'属性'`（validation「问题」不变）；3 个属性组件兜底标题同步 | 界面无英文 Properties 残留 | ✅（2026-11-29，Workspace + TemplateRule/Logic/KeywordProperties 共 5 处） |
 
 ## §2 流程 F2：验证与提交（测试集中，紧邻提交）
 
 | 步骤 | 内容 | → 期望 | 状态 |
 |---|---|---|---|
-| F2.1 | `npm run lint` | 0 errors | ⏳ |
-| F2.2 | `npm run build` | EXIT=0 | ⏳ |
+| F2.1 | `npm run lint` | 0 errors | ✅（2026-11-29，5 个改动文件 0 problems） |
+| F2.2 | `npm run build` | EXIT=0 | ✅（2026-11-29，✓ built in 23.06s） |
 | F2.3 | 人工眼验：① 空页新增规则自动弹出；② 拖拽条件自动弹出并定位；③ 标签「属性」；④ 既有行为不回归（单击跟随/双击弹出/多标签/关闭） | 全部通过 | ⏳ |
 | F2.4 | 前端仓库单独提交（`feat(template): …（fix-10）`） | commit hash | ⏳ |
 | F2.5 | 看板回填：fix-10 行移 §5 归档 + hash | 看板与文档一致 | ⏳ |
