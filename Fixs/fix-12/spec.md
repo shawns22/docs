@@ -8,10 +8,11 @@
 
 | 动作 | 位置 | 内容 |
 |---|---|---|
-| 改名 ×6 | 阶段树 stage 行/group 行/条件行 + 规则树 rule 行/group 行/条件行 | 菜单标签 `'Group'` → `'新建分组'`（图标不动：add-child-group=IconChildGroup、add-sibling-group=IconGroup） |
+| 改名 ×6 | 阶段树 stage 行/group 行/条件行 + 规则树 rule 行/group 行/条件行 | 菜单标签 `'Group'` → `'新建分组'` |
 | 去重 ×2 | 两棵树的 group 行分支 | 删除第二项 `add-sibling-group`（与首项 add-child-group 同显示 'Group' 造成混淆） |
-| 不动 | `:982` | 自动命名 `nextAutoName('Group', …)`（fix-10 口径：自动命名不改） |
-| 不动 | `:2089/:2350/:2373` | add-* 命令注册表（删菜单项不删命令，其余行的同命令入口不受影响） |
+| 图标统一 ×4+import | add-child-group 四处菜单项 | `IconChildGroup`（新增子分组.gif）→ `IconGroup`（分组节点.gif，编辑器树分组行同款，:683 渲染依据）；`IconChildGroup` import 移除（实施追加 D4） |
+| 不动 | `:981` | 自动命名 `nextAutoName('Group', …)`（fix-10 口径：自动命名不改） |
+| 不动 | 命令注册表 | add-* 命令注册表（删菜单项不删命令，其余行的同命令入口不受影响） |
 
 能力无死角：group 行去掉同级分组入口后，右键其父节点（阶段/上级分组）→「新建分组」即父级子分组 = 该分组的同级。
 
@@ -19,9 +20,9 @@
 
 | 步骤 | 内容 | → 期望 | 状态 |
 |---|---|---|---|
-| F2.1 | `npx eslint` 改动文件 | 0 problems | ✅（2026-11-29，LINT_EXIT=0） |
-| F2.2 | `npm run build` | EXIT=0 | ✅（2026-11-29，built in 39.90s） |
-| F2.3 | 人工眼验：① 两棵树各类型行右键无英文 Group；② group 行菜单只剩一个「新建分组」；③ 各行建分组入口行为不变；④ 图标原样；⑤ 自动命名 Group N 不变 | 全部通过 | ⏳ |
+| F2.1 | `npx eslint` 改动文件 | 0 problems | ✅（2026-11-29 两轮：改名轮 + 图标轮均 LINT_EXIT=0） |
+| F2.2 | `npm run build` | EXIT=0 | ✅（2026-11-29 两轮：39.90s / 16.83s 均 EXIT=0） |
+| F2.3 | 人工眼验：① 两棵树各类型行右键无英文 Group；② group 行菜单只剩一个「新建分组」；③ 各行建分组入口行为不变；④ 菜单分组图标 = 编辑器树分组行图标（分组节点.gif）；⑤ 自动命名 Group N 不变 | 全部通过 | ⏳ |
 | F2.4 | 前端仓库单独提交（`fix(template): …（fix-12）`） | commit hash | ⏳ |
 | F2.5 | 看板回填：fix-12 移 §5 归档 + hash | 看板与文档一致 | ⏳ |
 
@@ -32,3 +33,4 @@
 | D1 | 两个动作都叫「新建分组」不区分子级/同级（用户原话「第一个名称同样改为新建分组」，group 行保留首项=子分组） | ✅ 用户拍板 |
 | D2 | group 行删除第二个 Group（add-sibling-group 项），能力经父节点右键仍可达 | ✅ 用户拍板（去掉第二个 group 显示） |
 | D3 | 自动命名 Group N 不改（沿 fix-10「自动命名的 Rule N/Stage N 不变」口径） | ✅ 方案冻结 |
+| D4 | 菜单分组图标统一为编辑器树分组行同款 `分组节点.gif`（IconGroup）；`新增子分组.gif`（IconChildGroup）退出并移除 import（用户 2026-11-29 实施追加） | ✅ 用户拍板 |
