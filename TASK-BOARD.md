@@ -13,9 +13,9 @@
 | ✅ 已闭环任务 | **8** |
 | 🚧 执行中任务 | **0** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **3** |
+| 📌 待修问题（已登记） | **2** |
 | ❓ 待答复开放问题 | **0** |
-| 📄 已归档闭环问题 | **5** |
+| 📄 已归档闭环问题 | **6** |
 
 > ⚠ **铁律**：§1 的计数必须等于 §2/§3/§4 的实际行数。不等即说明漏更新，**当场补齐**。
 > ⚠ 本项目**不设独立的遗留项登记册** —— 问题清单即本表 §4.2，编号即 `Fixs/` 目录的 `fix-<编号>`。
@@ -63,7 +63,6 @@
 |---|---|---|---|---|---|
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
-| fix-04 | 4 个子窗口（绘图/变量选择/版本对比/余度成员）未挂 icon，dev/Linux 显示 Electron 默认图标（task-01.1 D5 收窄的回补） | 低 | 实施完成待眼验（2026-11-29，4 文件 icon 落地，lint/build 绿） | 前端 | docs/Fixs/fix-04/（方案已定：沿用 FDEStudio.rounded.png） |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
@@ -82,6 +81,7 @@
 | fix-05 | 添加互为余度报文弹窗：宽/高可拖拽（四边外层热区）、最小高度 480、底部按钮同一行、提示文字靠左、添加按钮缩窄 | 2026-11-27 | 前端 7b390cc | docs/Fixs/fix-05/ | 已闭环：lint/build EXIT=0，眼验通过；接手修正半成品 TS 语法 + immediate watch TDZ |
 | fix-06 | 任务管理主页下方大面积空白方框遮挡：底面板（bottom Pane）展开且 TabPanel 无标签页呈空灰区，唯一收起开关在右侧栏隐蔽图标；接手后用户拍板下线底面板 + 移除入口 | 2026-11-28 | 前端 6765a52 | docs/Fixs/fix-06/ | 闭环：接手会话根因运行时闭环（免 DevTools）+ D1「去掉遮挡页」；3 文件 lint 0 问题/build EXIT=0，眼验通过；analysis.md R1/R2/R3 收敛记录在案；主 Pane 恒 100 必要修正见 spec §9.1 |
 | fix-07 | Element Plus 内置文案英文（分页 Total/X/page、表格空态 No Data 等）：全应用未配置中文 locale；D1 应用级 zh-cn locale（main.js 一行） | 2026-11-29 | 前端 ca689cf | docs/Fixs/fix-07/ | 闭环：影响面复核修正（真暴露=监控各页+数据源弹窗 2 类）；lint 0 问题/build EXIT=0，眼验通过 |
+| fix-04 | 4 个子窗口（绘图/变量选择/版本对比/余度成员）未挂 icon：同主窗口写法挂 FDEStudio.rounded.png（linux/win32 平台条件） | 2026-11-29 | 前端 403ebbb | docs/Fixs/fix-04/ | 闭环：4 文件各 +2 行；lint 0 问题/build EXIT=0，眼验通过；task-01.1 D5 收窄回补完成 |
 ---
 
 ## §6 维护提示
