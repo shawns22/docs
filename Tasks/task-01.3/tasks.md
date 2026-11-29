@@ -65,7 +65,7 @@
 |---|---|---|---|
 | F5.1 | 后端 `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ✅（2026-11-28，F2 编码后即验） |
 | F5.2 | 前端 `npm run lint`（5 个改动文件 0 problems）+ `npm run build` EXIT=0 | 全绿 | ✅（2026-11-28，F3/F4 编码后即验） |
-| F5.3 | 用户重启后端加载新代码后，curl 实测 `/task-files/page`、`/task-files/plane-tree`（带 token），贴真实响应 | code=200，数据真实、契约一致 | ⏳（等后端重启） |
+| F5.3 | 用户重启后端加载新代码后，curl 实测 `/task-files/page`、`/task-files/plane-tree`（带 token），贴真实响应 | code=200，数据真实、契约一致 | ✅（2026-11-29 实测 code=200：plane-tree 返回 机型1/B737/1 文件；page 返回该文件 judgeStatus=judged + judgeSummary{1通过,2未通过,0异常,total:3} + rules[] 3 条真实明细 + taskType=manual；首轮 500 根因为 CH mapper XML 漏建（教训 #37），补建后实测通过） |
 | F5.4 | 人工眼验 spec §6 清单 8 条（对照 prototype/index.html） | 全部通过 | ⏳ |
 | F5.5 | 后端提交（`feat(task): …`）+ 前端提交（`feat(task): …`），各自 `git add` 具体文件 | 两个 commit hash | ⏳ |
 | F5.6 | 看板回填：task-01.3 行移 §2 + hash；spec §9 / tasks 勾选；教训追加 01 §10（如有） | 看板与文档一致 | ⏳ |
@@ -82,7 +82,12 @@
 |---|---|---|
 | D1~D8 | 见 spec §3（2026-11-28 用户逐项拍板） | ✅ 全部锁定 |
 
-## §关键证据
+## §关键证据（接手版）
+
+
+- curl 实测（2026-11-29，F5.3）：`GET /task-files/plane-tree` → `{"code":200,"data":[{"planeType":"机型1","planeCode":"B737","fileCount":"1"}]}`；`GET /task-files/page?pageNum=1&pageSize=20` → 该文件 judgeStatus=judged、judgeSummary={passed:1,failed:2,abnormal:0,total:3}、rules 3 条（Rule 1 failed/Rule 2 passed/Rule 3 failed）、taskType=manual、dataId 与 CH DATA_INFO 一致
+- 眼验反馈第 1 轮（2026-11-28/29，用户截图）：① 页面名改「任务管理」；② 侧边栏排序 icd→模板→新任务管理→其余（FastViewBar 固定数组重排）；③ 头部组件窄屏被裁剪 → header/filter 改 flex-wrap 自适应换行；均已修复（lint 0 问题/build EXIT=0）
+- F5.3 首轮 500 教训：CH mapper XML 漏建（教训 #37 已入 01 §10.2）；RuoYi Long→字符串序列化导致前端 fileCount 聚合拼接，已在 planeTreeEntries 统一 Number() 转换
 
 （执行后填写：F1 实库核实结论、curl 实测输出、lint/build 输出、眼验记录）
 

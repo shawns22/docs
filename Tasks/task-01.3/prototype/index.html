@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>任务管理 · 多视图原型 v3（task-01.3）</title>
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-view="tree">
+<div class="task-page">
+
+  <!-- 顶部单行：标题（左） + 筛选（中） + 视图切换/刷新（右） -->
+  <header class="task-header">
+    <div class="header-left">
+      <span class="title-mark" aria-hidden="true"></span>
+      <h1>任务管理</h1>
+    </div>
+    <div class="filter-fields" id="filterFields">
+      <div class="filter-item id-filter">
+        <span class="filter-label">机型</span>
+        <select id="fPlaneType"><option value="">全部机型</option></select>
+      </div>
+      <div class="filter-item id-filter">
+        <span class="filter-label">机号</span>
+        <input id="fPlaneCode" type="text" placeholder="机号" maxlength="64" />
+      </div>
+      <div class="filter-item">
+        <span class="filter-label">任务类型</span>
+        <div class="status-seg" id="fTaskType"></div>
+      </div>
+      <div class="filter-item">
+        <span class="filter-label">处理状态</span>
+        <div class="status-seg" id="fStatus"></div>
+      </div>
+      <div class="filter-item">
+        <span class="filter-label">日期</span>
+        <div class="date-range">
+          <input id="fDateStart" type="date" />
+          <span class="date-sep">至</span>
+          <input id="fDateEnd" type="date" />
+        </div>
+      </div>
+      <button type="button" class="reset-button" id="fReset">重置</button>
+    </div>
+    <div class="header-right">
+      <div class="view-seg" role="tablist" aria-label="视图模式切换">
+        <button type="button" class="seg-btn" data-mode="tree" role="tab">树形工作区</button>
+        <button type="button" class="seg-btn" data-mode="list" role="tab">列表模式</button>
+      </div>
+      <button type="button" class="refresh-button" id="refreshBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+        刷新
+      </button>
+    </div>
+  </header>
+
+  <!-- 主体：树形工作区（机型→机号→右侧文件列表） / 列表模式（全宽列表） -->
+  <main class="content-card">
+    <div class="view-layout">
+      <aside class="tree-panel" id="treePanel">
+        <div class="tree-head">机型资源树</div>
+        <div class="tree-body" id="treeRoot"></div>
+      </aside>
+      <div class="tree-divider" id="treeDivider" title="拖拽调整宽度"></div>
+      <section class="list-panel">
+        <div class="list-head">
+          <div class="breadcrumb" id="breadcrumb"></div>
+        </div>
+        <div class="table-wrap" id="tableWrap">
+          <table class="task-table">
+            <colgroup>
+              <col style="width:84px" /><col style="width:84px" />
+              <col style="width:148px" /><col style="width:216px" />
+              <col style="width:90px" /><col style="width:88px" />
+              <col style="width:96px" /><col style="width:196px" />
+              <col style="width:92px" />
+              <col />
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="id-col">机型</th>
+                <th class="id-col">机号</th>
+                <th class="sortable" data-sort="createTime">日期<span class="sort-mark"></span></th>
+                <th class="sortable" data-sort="dataName">文件名称<span class="sort-mark"></span></th>
+                <th class="sortable" data-sort="dataSize">文件大小<span class="sort-mark"></span></th>
+                <th>任务类型</th>
+                <th class="sortable" data-sort="status">处理状态<span class="sort-mark"></span></th>
+                <th>通过情况</th>
+                <th>规则详情</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="taskTbody"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <p>当前条件下暂无数据文件</p>
+          </div>
+          <div class="table-skeleton" id="tableSkeleton" hidden>
+            <div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div>
+            <div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div>
+          </div>
+        </div>
+        <footer class="table-footer">
+          <span id="rangeText">—</span>
+          <div class="pagination">
+            <select id="pageSizeSel" title="每页条数">
+              <option value="10">10 条/页</option>
+              <option value="20" selected>20 条/页</option>
+              <option value="50">50 条/页</option>
+            </select>
+            <div class="pager" id="pager"></div>
+          </div>
+        </footer>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- 行右键上下文菜单（文件维度：详情 + 报告预留入口） -->
+<div class="ctx-menu" id="ctxMenu" hidden></div>
+
+<!-- 规则详情弹层（逐条规则判定清单） -->
+<div class="modal-mask" id="ruleModalMask" hidden>
+  <div class="rule-modal" role="dialog" aria-modal="true" aria-label="规则详情">
+    <div class="rule-modal-head">
+      <div class="rule-modal-title">
+        <span class="rule-modal-name" id="ruleModalName">—</span>
+        <span class="rule-modal-sub" id="ruleModalSub"></span>
+      </div>
+      <button type="button" class="rule-modal-close" id="ruleModalClose" title="关闭">✕</button>
+    </div>
+    <div class="rule-modal-summary" id="ruleModalSummary"></div>
+    <div class="rule-modal-body" id="ruleModalBody"></div>
+  </div>
+</div>
+
+<!-- toast 宿主 -->
+<div class="toast-host" id="toastHost"></div>
+<script src="./mock.js"></script>
+<script src="./api.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
