@@ -22,6 +22,7 @@
 | D4 | 进度语义（新页为文件粒度聚合，需定义）：活跃任务（PENDING/RUNNING/CANCELLING）取最新一条的实时进度；无活跃取最新 COMPLETED（通常 100%）；其余（未判读/仅失败取消）为空 → 界面显示「—」 | ✅ 方案冻结（与处理状态三态口径对齐） |
 | D5 | 进度算法沿用旧页口径：`AVG(fp_task_step.progress)`（管理页进度是所有步骤 progress 的简单平均值）+ `current_phase` | ✅ 复用既有 SQL 口径 |
 | D6 | 眼验反馈第 1 轮（2026-11-29）：① 统计横幅上方空白条——列表视图 `.list-head`（42px 面包屑行）空占位 ⇒ 面包屑行仅树视图渲染；② 横幅高度降低（padding 12/13→7/8、数值 22/30→18/24、间距收紧）；③ 任务进度与处理状态**列序调换**（处理状态在前） | ✅ 用户反馈已修订 |
+| D7 | 用户要求代码审阅（task-01.3 + 本 fix）并清理注释中的任务号（2026-11-29）：① **P1 修复**——`DataTaskProgressRow` 由 record 改 @Getter/@Setter 类（项目 DTO 约定；record 无无参构造，MyBatis resultType 运行期绑定有失败风险）+ Service 访问器 record 风格→getter；② **P2**——进度 SQL 相关子查询改派生表 JOIN（fp_task_step 单次 GROUP BY）；③ **P3**——双仓注释 fix-XX/task-01.X 标记全部清除（后端 10 文件、前端 8 文件，约 41 处；仅留技术描述）。范围说明：只清本次审阅涉及/本会话改过的文件，未触碰的历史文件（panelStore 等）任务号注释保留 | ✅ 已执行，compile/lint/build 复绿 |
 
 ## 现状快照（已核实 2026-11-29）
 
