@@ -32,6 +32,10 @@
 
 - 铺开批替换（2026-11-29）：试点范围外 10 文件同规则 sed——AppLoading / UpdateDialog / MessageTree / PlotModeCards / ChartPanel / ProblemsPanel / DrawingView / ReportTable / ReportFilterBar / DictionaryManagementPage
 - 全 src 终验：`#909399` / `#94a3b8` 零残留（`color:` 口径）；试点文件内 `border-color: #94a3b8` ×2 按 D4 保留（边框非文字）
-- **D7 加深一档（铺开批眼验反馈「字体还是灰」后）**：base.css `--el-text-color-regular: #47494f`（新）+ `--el-text-color-secondary` #6b6e75→#51545b；硬编码 `color: #606266` → `#47494f` ×30 行（绘图工具栏/变量表/ICD 详情/弹窗等）
-- `eslint` 改动 vue：0 errors；`npm run build` EXIT=0（40.89s）
-- 待眼验（重点绘图页 + 其余界面抽查）后提交② + 看板回填
+- **D7+D8 加深（铺开批眼验两轮「还是灰」反馈后收敛）**：
+  - D7：base.css `--el-text-color-regular: #47494f` + 次级 #6b6e75→#51545b + 硬编码 `color: #606266`→#47494f ×30 行
+  - D8（终档）：`--el-text-color-regular: #303133`（主文字同级黑）+ 次级 →#47494f + 硬编码 #47494f→#303133 ×30 行；全 src `color:` 口径 #606266/#47494f 零残留
+  - 最终梯：主/常规 #303133（13.0:1）> 次级 #47494f（9.0:1）> 辅助 #475569（7.6:1）/#64748b（4.8:1）
+  - ⚠ :root 变量 HMR 可能不生效，眼验必须整页强刷（Ctrl+Shift+R）或重启 dev
+- `eslint` 改动 vue：0 errors；`npm run build` EXIT=0（40.73s）
+- 待眼验（重点绘图页 + 模板树 + ICD 详情）后提交② + 看板回填
