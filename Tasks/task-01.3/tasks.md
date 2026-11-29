@@ -101,3 +101,14 @@
 ## §实施记录
 
 （执行后填写：踩坑、订正、临时代码去向）
+
+## §后续演进（闭环后的增量修改记录）
+
+> 本节供后续对 task-01.3 做优化/修改的 Agent 快速了解交付物在闭环后发生的变化，避免按闭环时点的认知动手。
+
+| 日期 | fix | 交付物变化 | 位置 |
+|---|---|---|---|
+| 2026-11-29 | fix-13 | 页脚单页数量选择器补宽度 `.pagination :deep(.el-select){width:100px}`（EP v2 裸 select 无默认宽度，flex 内塌缩） | `TaskFileManagementPage.vue` 样式段 |
+| 2026-11-29 | fix-14 | 页面文字色随全应用加深：`#64748b→#475569`（筛选标签/页脚统计等）——后续若再调色以 `assets/base.css` 的 token 为准 | 本页多处样式 |
+| 2026-11-29 | fix-16 | 机型/机号列 `align="center"`（贴左修正） | 表格前两列 |
+| 2026-11-29 | fix-18 | **接口扩展**：`/task-files/page` 响应新增 `statistics`（口径=旧任务管理页 selectStatistics）+ `TaskFileItem` 新增 `progress`（BigDecimal 0-100，口径=AVG(fp_task_step.progress)）/`currentPhase`；**页面新增**：统计横幅（筛选栏与表格之间）+「任务进度」列（任务类型与处理状态之间）；mock 层同步补 statistics/进度。语义：进度取「活跃任务优先、其次最新完成」，未判读为 null | 后端 `TaskFileQueryService/TaskFileJudgeMapper(+XML)/TaskFileItem/TaskFilePageResp/DataTaskProgressRow(新)`；前端 `TaskFileManagementPage.vue/api/mock/dataFileMock.js` |
