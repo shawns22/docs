@@ -13,7 +13,7 @@
 | ✅ 已闭环任务 | **8** |
 | 🚧 执行中任务 | **0** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **2** |
+| 📌 待修问题（已登记） | **3** |
 | ❓ 待答复开放问题 | **0** |
 | 📄 已归档闭环问题 | **9** |
 
@@ -63,6 +63,7 @@
 |---|---|---|---|---|---|
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
+| fix-13 | 新任务管理页右下角单页数量选择器呈空窄框（只见箭头无「X 条/页」文字）：task-01.3 实施漏抄旧页 `.pagination :deep(.el-select){width:100px}`，EP v2 裸 select 无默认宽度在 flex 内塌缩。补一行 CSS 与旧页对齐 | 低 | 执行中（2026-11-29 一行 CSS 已补，lint/build 绿，待眼验） | 前端 | docs/Fixs/fix-13/ |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
