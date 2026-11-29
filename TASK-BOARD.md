@@ -13,9 +13,9 @@
 | ✅ 已闭环任务 | **8** |
 | 🚧 执行中任务 | **0** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **3** |
+| 📌 待修问题（已登记） | **2** |
 | ❓ 待答复开放问题 | **0** |
-| 📄 已归档闭环问题 | **9** |
+| 📄 已归档闭环问题 | **10** |
 
 > ⚠ **铁律**：§1 的计数必须等于 §2/§3/§4 的实际行数。不等即说明漏更新，**当场补齐**。
 > ⚠ 本项目**不设独立的遗留项登记册** —— 问题清单即本表 §4.2，编号即 `Fixs/` 目录的 `fix-<编号>`。
@@ -63,7 +63,6 @@
 |---|---|---|---|---|---|
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
-| fix-13 | 新任务管理页右下角单页数量选择器呈空窄框（只见箭头无「X 条/页」文字）：task-01.3 实施漏抄旧页 `.pagination :deep(.el-select){width:100px}`，EP v2 裸 select 无默认宽度在 flex 内塌缩。补一行 CSS 与旧页对齐 | 低 | 执行中（2026-11-29 一行 CSS 已补，lint/build 绿，待眼验） | 前端 | docs/Fixs/fix-13/ |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
@@ -86,6 +85,7 @@
 | fix-10 | 模板编辑页：空页新增规则/拖拽创建条件后自动弹出底部属性视图（阶段模板同样生效）+ 定位新条件行 +「Properties」标签与右键菜单首项改名中文 | 2026-11-29 | 前端 103b657 | docs/Fixs/fix-10/ | 闭环：2 轮眼验反馈迭代（拖拽定位修正——insertion 命令 redo 已自动选中新行；阶段模板生效；菜单首项改名）；复用既有 showSelectedProperties(forceOpen) 机制零新状态 |
 | fix-11 | 模板编辑器脏标签点 X（及右键关闭/关闭其他/关闭全部）直接关闭无保存提示，未保存修改静默丢失；「返回模板管理」走路由守卫有提示，行为不一致。根因：TabPanel 四条关闭路径直连 removeTab 零 dirty 检查 | 2026-11-29 | 前端 3207047 | docs/Fixs/fix-11/ | 闭环：范围仅模板编辑器（ICD 不在范畴，用户拍板）；TabPanel 可选 `beforeTabClose` 钩子 + TemplateEditPage `confirmTabClose` 三选项守卫（谓词同 confirmLeave，保存失败不关）；批量关闭逐个确认取消中止；lint/build EXIT=0，眼验通过 |
 | fix-12 | 两类模板编辑器右键菜单「Group」改「新建分组」；分组行菜单两项同名 Group（add-child-group 与 add-sibling-group 标签都写死 'Group'），去掉第二个（同级分组项）；实施追加：菜单分组图标统一为编辑器树同款分组节点.gif | 2026-11-29 | 前端 e8e4ad4 | docs/Fixs/fix-12/ | 闭环：6 处改名 + 2 处去重 + 4 处图标统一（IconChildGroup 退出并移除 import）；自动命名 Group N 不动（fix-10 口径）；lint/build 两轮 EXIT=0，眼验通过 |
+| fix-13 | 新任务管理页右下角单页数量选择器呈空窄框（只见箭头无「X 条/页」文字）：task-01.3 实施漏抄旧页 `.pagination :deep(.el-select){width:100px}`，EP v2 裸 select 无默认宽度在 flex 内塌缩 | 2026-11-29 | 前端 44168df | docs/Fixs/fix-13/ | 闭环：一行 CSS 与旧页逐字对齐（TaskFileManagementPage 页脚 .pagination 补 :deep select 宽度 100px）；lint/build EXIT=0，眼验通过 |
 ---
 
 ## §6 维护提示
