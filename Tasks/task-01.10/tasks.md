@@ -68,7 +68,7 @@
 - 2026-11-30：创建 docs/Tasks/task-01.10/，写入 spec.md（9 节 + §0a/§0b）与 tasks.md
 - 2026-11-30：D1~D4 决策点已用户拍板（见 §决策记录）
 - 2026-11-30：编码完成——后端 TaskFileItem 加 taskId 字段，TaskFileQueryService toItem 赋值；前端 TaskFileManagementPage.vue 详情按钮改 router.push
-- 2026-11-30：提交——后端 889be0c4，前端 b521c2b；docs 本次提交
+- 2026-11-30：提交——后端 889be0c4，前端 51a7232；docs 本次提交
 - 提交：已执行（跨仓分两次提交）
 
 > C4-3：tasks.md 写完后，**必须停止，等待用户明确下达「开始实施」指令，才进入 C5；不得自行改动代码或资源文件。**
