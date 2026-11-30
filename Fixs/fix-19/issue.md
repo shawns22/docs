@@ -2,7 +2,7 @@
 
 立项日期：2026-11-29
 过程稿：docs/Fixs/fix-19/
-状态：🚧 已立项（D1~D3 已拍板，直接实施）
+状态：✅ 已闭环（2026-11-30；前端 0d859d3。首轮实现 9f7ad32 曾悬空未入分支历史，本次提交将功能与根因修复一并入库；根因=测试数据 id 冲突致 el-tree nodesMap 覆盖顶层机型节点，详见文末「二次修复」）
 
 ## 需求原文（用户 2026-11-29，配 ICD 左树搜索框截图 + 图标参考图）
 
@@ -50,3 +50,36 @@
 
 - 看板：`docs/TASK-BOARD.md` §4.2 fix-19 行
 - 界面归属：ICD 工作区左侧项目树（`ICDProjectTree.vue`）
+
+## 二次修复（2026-11-30）：展开/收起"一直不生效"根因排查与修复
+
+### 现象
+
+用户实测（dev 模式）三个小工具"一直不生效"：点展开树纹丝不动、收起无效、关联按钮偶尔"突然全展开"。9f7ad32 的实现（展开/收起直接遍历 `store.nodesMap` 改 `node.expanded`）机制上是对的（Element Plus 2.14.7 的 Node 实例经 `reactive()` 包装，直接赋值可触发渲染），但 CDP 连入真实窗口取证显示：store 状态已变、DOM 冻结，直到某个强触发（setCurrentKey）才一次性刷新。
+
+### 根因（CDP 9222 连入真实窗口取证实锤）
+
+**测试数据 id 冲突 → node-key 覆盖 → 顶层机型节点从 nodesMap 丢失**：
+
+- 数据里机型1 与其下版本 V1 的 id 相同（均为 `"1001"`）
+- el-tree 的 `nodesMap` 以 node-key 为索引，同名 key 后注册覆盖先注册：`nodesMap["1001"]` 最终指向 V1，机型1 不在索引中（nodesMap 仅 10 项，树实际 11 节点）
+- 按 nodesMap 遍历的展开/收起永远碰不到机型1（顶层收起/展开的开关）→ 顶层机型行不变、子树整棵不可见 → 观感"展开/收起不生效"
+- 关联按钮"偶尔像好了"：`setCurrentKey` 沿 parent 链级联展开（`expand(null, true)`）恰好点亮机型1，随后收起又失效
+- 右键菜单的展开/收起（b41a510 旧实现走 `store._getAllNodes()`）内部同样基于 nodesMap，同病
+
+排查中排除的两个假象：① Element Plus 渲染同步链固有延迟（reactive → ElTreeNode 内部 watch → 内层 nextTick → 本地 expanded ref → render → CollapseTransition 动画约 300ms），观测等待不足会造成"数据与界面分裂"的错觉；② 多探针并发点击会交叉打断动画造成 transition class 残留。
+
+### 修复（ICDProjectTree.vue 单文件，前端 0d859d3）
+
+1. 新增 `walkStoreNodes`：递归遍历 `store.root.childNodes`（渲染树，与组件持有的节点永远同步），`handleExpandAll`/`handleCollapseAll` 改为经它改 `node.expanded`，不再依赖 nodesMap——天然免疫 node-key 冲突
+2. `fetchTree` 加重复 id 检测：发现冲突即 `console.error('[ICDProjectTree] 树节点 id 重复')` 提示
+
+### 验证
+
+- CDP（9222 remote debugging）真实窗口回归 S0~S8：展开=全展开（visRows 11）、收起=只剩机型行（visRows 1）、反复切换稳定、关联=选中/取消切换（D5）、挂起/解除挂起、定位 cur=2005，全部通过
+- 逐帧采样确认展开/收起的 CollapseTransition 动画完整走完（enter-from→enter-to→清理；leave→display:none）
+- 前端 lint 0 errors、build EXIT=0；诊断探针档案存 `scripts/`（cdp-probe.mjs + probe1~12）
+
+### 数据侧待办
+
+- 测试库需修正重复 id（机型1 与 V1 均为 "1001"，建议后端造数改为唯一）；生产环境雪花 ID 不会冲突
