@@ -55,4 +55,4 @@
 - 2026-11-30：增加隔行阴影 CSS（偶数行 #f4f6f8，奇数行白；选中/hover 背景优先覆盖）
 - 2026-11-30：DrawingView.vue 左上 `left-inner-split` 上:下栏 50:50→70:30（size 70/30）
 - 2026-11-30：lint EXIT=0（0 errors），build EXIT=0（25.05s）
-- 提交：前端 c3f0805，docs 待回填（提交后补齐）
+- 提交：前端 c3f0805 + docs db5e5cd
