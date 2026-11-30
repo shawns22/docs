@@ -92,4 +92,4 @@
 - 前端 TaskFileManagementPage.vue：表格列「详情」按钮从 openRuleModal(row) 改为 router.push({ name: 'TaskDetail', params: { taskId: row.taskId } })；导入 useRouter，setup 加 const router = useRouter()；保留 judgeStatus != 'judged' 禁用逻辑
 - 后端 TaskFileItem.java：新增 taskId 字段（String，无任务时 null）
 - 后端 TaskFileQueryService.java toItem()：把 latestCompletedTaskId 设进 item
-- 提交：后端 889be0c4，前端 1d3c506，docs 本次提交
+- 提交：后端 889be0c4，前端 0688142，docs 本次提交
