@@ -1,6 +1,6 @@
 # fix-23 任务规格：启动默认首页切为新任务管理视图，清理旧任务管理视图
 
-状态：**🟡 执行中**（2026-12-01）      # 完成时改成 ✅ 并补提交 hash
+状态：**✅ 已闭环**（2026-12-01）      # 前端 9c5bd78 + 3882da6 + b356752；docs f310b94 / 0b8af03 / 收口提交
 
 > 本文档为执行前快照，内容未随实施改动；实际落地与本文的差异见文末「§9 实施后差异」。
 
@@ -108,10 +108,36 @@
 
 ## 9. 实施后差异
 
-- 路由默认首页：`routes.js` 根路径 `/` 默认子路由 `name` 由 `TaskList` 改为 `TaskFileManagement`，component 指向 `TaskFileManagementPage.vue`；无 `TaskList` 路由记录残留。
-- 程序化导航：`LoginPage.vue:77`、`TaskCreatePage.vue:18`、`TaskDetailPage.vue:559/828` 均由 `{ name: 'TaskList' }` 改为 `{ name: 'TaskFileManagement' }`；全仓 `grep name: 'TaskList'` 零命中。
-- 侧边栏：`fastViewBarItems.js` 移除 `taskList` 注册项与 `TaskIcon` import；`FastViewBar.vue` 移除 `items` 数组、激活态判断、`business-entry-icon` 数组中 `'taskList'` 分支；全仓 `grep \btaskList\b` / `TaskIcon` 零命中。
-- 删除旧视图：`TaskListPage.vue`、`TaskPropertiesPanel.vue` 已删除；全仓 `grep TaskListPage\|TaskPropertiesPanel` 零命中；`TaskResultTree`/`TaskResultProperties`/`taskResultModel`/`TaskResultContextMenu` 未误删（TaskDetail/TaskFileDetail 共用，保留）。
-- 验证：`npm run build` EXIT=0，产物含 `TaskFileManagementPage`、不含 `TaskListPage`；`npm run lint` 有 5 个 `no-unused-vars` error，均位于非本 fix 范围的 `data/icd/treeContextMenu.js`、`pages/template/components/TemplateConditionProperties.vue`、`pages/template/components/TemplateLogicWorkspace.vue`（他人半成品，按 §13.5 不修，已在 tasks.md 备注）；本 fix 改动文件未引入任何 error。
-- 人工眼验：本会话未完成（无图形环境/无系统 Chrome，无法启动 Electron）。需用户启动 Electron、登录后确认默认落地页为新任务管理多视图（树形工作区/列表），且任务详情页「返回列表」进入新视图；非 admin 账号复测无 403。
-- 提交：docs f310b94；前端 9c5bd78。
+### 9.1 第一轮实施（9c5bd78）：引入路由重名回归
+
+- 路由默认首页：`routes.js` 根路径 `/` 默认子路由 `name` 由 `TaskList` 改为 `TaskFileManagement`，component 指向 `TaskFileManagementPage.vue`。
+- 程序化导航：`LoginPage.vue:77`、`TaskCreatePage.vue:18`、`TaskDetailPage.vue:559/828` 均由 `{ name: 'TaskList' }` 改为 `{ name: 'TaskFileManagement' }`。
+- 侧边栏：`fastViewBarItems.js` 移除 `taskList` 注册项与 `TaskIcon` import；`FastViewBar.vue` 移除 `items` 数组、激活态判断、`business-entry-icon` 数组中 `'taskList'` 分支。
+- 删除旧视图：`TaskListPage.vue`、`TaskPropertiesPanel.vue` 已删除；`TaskResultTree`/`TaskResultProperties`/`taskResultModel`/`TaskResultContextMenu` 未误删（TaskDetail/TaskFileDetail 共用，保留）。
+- ❌ **遗留缺陷（第一轮未发现，用户实测报出）**：默认子路由 `path: ''` 与既有 `path: 'task-files'` **同名 `TaskFileManagement`**。vue-router 4 遇到同名路由会移除先注册的那条 ⇒ `/` 下再无子路由 ⇒ `MainLayout` 的 `<router-view>` 取不到组件、走 `v-else` 渲染空 `TabPanel` ⇒ **主区全白**；`route.name` 为 `undefined` ⇒ **侧栏无一项高亮**。表现为「登录后默认落地页什么都没有、也没选中新任务管理视图」。
+
+### 9.2 第二轮修复（3882da6）：消除路由重名
+
+- 修复：`name: 'TaskFileManagement'` 由默认子路由 `path: ''` 独享；`path: 'task-files'` 改为 `redirect: { name: 'TaskFileManagement' }`（旧 URL `/task-files` 仍可用，且不产生重名）。
+- 根因实测证据（用仓库内 vue-router 4.6.4 跑真实 `routes.js`）：
+  - 修复前 `resolve('/')` → `name=undefined`、`matched=["/"]`（无子路由组件）；
+  - 修复后 `resolve('/')` → `name=TaskFileManagement`、`matched=["/","/"]`；
+  - `push('/task-files')` → 落到 `/`，`name=TaskFileManagement`，`redirectedFrom='/task-files'`，**无重定向循环**；
+  - `push('/')`、`push({name:'TaskFileManagement'})` 均落到 `/` + `TaskFileManagement`。
+- 重名审计：修复后 `routes.js` 中「有 component 的路由定义」**无任何重名**（审计脚本区分了「路由定义」与「redirect 引用」，后者不构成重名）。
+- 验证：`npm run build` EXIT=0，产物含 `TaskFileManagementPage`、无 `TaskListPage`；`npm run lint` 5 个 `no-unused-vars` error 均位于非本 fix 范围的 `data/icd/treeContextMenu.js`、`pages/template/components/TemplateConditionProperties.vue`（他人半成品，按 §13.5 不修）；本 fix 改动文件未引入任何 error。
+### 9.3 第三轮收口（b356752）：清理旧视图族残留 + 侧栏图标替换
+
+用户拍板的三项处置：
+
+- **删除 `TaskDetailPage.vue`（61 KB 旧详情页）与 `TaskCreatePage.vue`（占位壳）**，并从 `routes.js` 移除 `TaskCreate` / `TaskDetail` 两条路由定义。依据：全仓 grep 确认二者已无任何入口（仅 `routes.js` 自身引用）；`TaskCreatePage.vue` 模板原文即"这是创建任务页"，为未实现的占位壳。
+- **侧栏「任务管理」图标由 `文件.svg` 替换为 `任务.svg`**（`fastViewBarItems.js` 的 `taskFile` 项）。
+- **`assets/sidebar/文件.svg` 保留**：`data/importOptions.js` 与 `data/exportOptions.js` 仍 import 它作为导入/导出弹窗的分组图标（各 3 处），删除会使两个弹窗图标全丢 —— 与原指示有出入，经用户确认后保留。
+- 附带更正 3 处过时注释（`CanvasChart.js:157`、`createChartSession.js:96`、`stageColor.js:12`）：`TaskDetailPage` → `TaskFileDetailPage`（该职责现由新详情页承担）。
+
+因删除 `TaskDetail` / `TaskCreate` 路由，spec §1.3 原计划的「侧栏高亮补 `TaskDetail`/`TaskCreate`」不再需要。
+
+验证：`npm run build` EXIT=0，产物仅剩 `TaskFileManagementPage` / `TaskFileDetailPage`；`npm run lint` 5 error 仍全在他人文件；全仓 grep `TaskCreate` / `TaskDetailPage` / `TaskFileIcon` 零残留；`npm run check:chart-portable` 报的 `renderStatic.js` 的 `@utils` 别名违规经 stash 对比确认为**预存问题**（未改注释时同样报错，该文件最后改动为历史提交 `f7a5172`），按 §13.5 未修。
+
+- 人工眼验：用户实测报出第一轮缺陷并推动第二轮修复；第三轮改动（删旧页 / 换图标 / 更正注释）未单独眼验，随启动默认首页一并复核。
+- 提交：docs f310b94 / 0b8af03 / 收口提交；前端 9c5bd78 + 3882da6 + b356752。
