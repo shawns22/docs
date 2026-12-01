@@ -1,6 +1,6 @@
 # fix-21 任务清单：绘图变量区字体归一 + 绘图按钮高度 30px
 
-> 状态：🟡 执行中（2026-11-30）
+> 状态：**✅ 已闭环**（2026-11-30）
 
 ## §0 开工前基线
 - 看板 §4.2 新增 fix-21 行，状态：立项（承接：前端）
@@ -26,7 +26,7 @@
 | 步骤 | 内容 | → 期望 | 结果 |
 | F4.1 | `npm run lint` | EXIT=0，0 errors | ⚠️ EXIT=1，5 errors 均 pre-existing（treeContextMenu.js / TemplateConditionProperties.vue / templateOperationError.mjs），不在本次改动文件内；VariableTable.vue 仅 2 处 prettier warning，无 error |
 | F4.2 | `npm run build` | EXIT=0 | ✅ BUILD_EXIT=0（26.19s） |
-| F4.3 | 人工眼验（绘图窗口变量列表 + 绘图按钮） | 字体清晰不发灰；按钮高度 30px | 待用户眼验 |
+| F4.3 | 人工眼验（绘图窗口变量列表 + 绘图按钮） | 字体清晰不发灰；按钮高度 30px | ✅ 已完成（人工眼验通过） |
 
 ## §未完成/移交项
 | 项 | 原因 | 移交给 | 看板编号 |
