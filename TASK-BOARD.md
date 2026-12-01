@@ -13,7 +13,7 @@
 | ✅ 已闭环任务 | **10** |
 | 🚧 执行中任务 | **0** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **4** |
+| 📌 待修问题（已登记） | **3** |
 | ❓ 待答复开放问题 | **0** |
 | 📄 已归档闭环问题 | **16** |
 
@@ -65,7 +65,6 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-22 | UI 界面视觉优化：文字对比度专项复核 + 空态体验 + 绘图窗口布局 + 主色点缀色 + 微交互 | 中 | 立项（2026-11-30，spec/tasks 已落地，D1~D3 决策待拍板） | 前端 | docs/Fixs/fix-22/ |
-| fix-23 | 启动默认首页仍为旧任务管理列表，未切到新任务管理多视图；旧视图代码未清理 | 中 | 已认领（fix-23） | 前端 | docs/Fixs/fix-23/ |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
@@ -97,6 +96,7 @@
 | fix-20 | 绘图变量树：子行显示组内偏移，列名改"偏移"，增加隔行阴影，上下比例调整为 7:3 | 2026-11-30 | 前端 c3f0805 + docs db5e5cd + 前端 6f54aeb | docs/Fixs/fix-20/ | 闭环：列名"偏移"，子行组内索引，隔行阴影，上下 7:3，子行偏移右缩 20px，lint 5 errors 均 pre-existing，build EXIT=0，人工眼验通过 |
 | fix-15 | 长尾中性浅灰蓝文字归一：约 43 处正文类文字改色 → 灰梯，11 处禁用态豁免 | 2026-11-30 | 前端 3aaa610 | docs/Fixs/fix-15/ | 闭环：lint 5 errors 均 pre-existing，build EXIT=0，人工眼验待用户确认
 | fix-21 | 绘图变量选择区域字体发灰不清晰，统一为正文色；VariableTable.vue“绘图”按钮高度 18px→30px | 2026-11-30 | 前端 38dc761 + docs 237fc56 | docs/Fixs/fix-21/ | 闭环：字体改正文色#303133，按钮高度30px，lint 5 errors 均 pre-existing，build EXIT=0
+| fix-23 | 启动默认首页仍为旧任务管理列表，未切到新任务管理多视图；旧视图代码未清理 | 2026-12-01 | 前端 9c5bd78 + docs f310b94 | docs/Fixs/fix-23/ | lint 5 error 非本 fix 范围（不修，已备注）；build EXIT=0；人工眼验待用户确认
 ---
 
 ## §6 维护提示

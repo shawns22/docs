@@ -108,4 +108,10 @@
 
 ## 9. 实施后差异
 
-（实施完成后回填）
+- 路由默认首页：`routes.js` 根路径 `/` 默认子路由 `name` 由 `TaskList` 改为 `TaskFileManagement`，component 指向 `TaskFileManagementPage.vue`；无 `TaskList` 路由记录残留。
+- 程序化导航：`LoginPage.vue:77`、`TaskCreatePage.vue:18`、`TaskDetailPage.vue:559/828` 均由 `{ name: 'TaskList' }` 改为 `{ name: 'TaskFileManagement' }`；全仓 `grep name: 'TaskList'` 零命中。
+- 侧边栏：`fastViewBarItems.js` 移除 `taskList` 注册项与 `TaskIcon` import；`FastViewBar.vue` 移除 `items` 数组、激活态判断、`business-entry-icon` 数组中 `'taskList'` 分支；全仓 `grep \btaskList\b` / `TaskIcon` 零命中。
+- 删除旧视图：`TaskListPage.vue`、`TaskPropertiesPanel.vue` 已删除；全仓 `grep TaskListPage\|TaskPropertiesPanel` 零命中；`TaskResultTree`/`TaskResultProperties`/`taskResultModel`/`TaskResultContextMenu` 未误删（TaskDetail/TaskFileDetail 共用，保留）。
+- 验证：`npm run build` EXIT=0，产物含 `TaskFileManagementPage`、不含 `TaskListPage`；`npm run lint` 有 5 个 `no-unused-vars` error，均位于非本 fix 范围的 `data/icd/treeContextMenu.js`、`pages/template/components/TemplateConditionProperties.vue`、`pages/template/components/TemplateLogicWorkspace.vue`（他人半成品，按 §13.5 不修，已在 tasks.md 备注）；本 fix 改动文件未引入任何 error。
+- 人工眼验：本会话未完成（无图形环境/无系统 Chrome，无法启动 Electron）。需用户启动 Electron、登录后确认默认落地页为新任务管理多视图（树形工作区/列表），且任务详情页「返回列表」进入新视图；非 admin 账号复测无 403。
+- 提交：docs f310b94；前端 9c5bd78。
