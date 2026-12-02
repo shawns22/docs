@@ -129,9 +129,10 @@ padding 5 + max(标签 16, 数值 21) + (margin 3 + bar 3) + padding 5 ≈ 37px
 - 整格 `title` 拼完整文案，避免窄屏被截断后看不到信息。
 - `sortable="custom"` 保留状态排序（`onSortChange` 已把 `judgeStatus` 映射为 `status`，无需改后端）。
 
-### 4.3 「任务类型」预留（需求 3）
+### 4.3 「任务类型」接入 record_type（需求 3）
 
-- 列保留，单元格统一渲染 `—`（复用 `.judge-empty` 样式），并加注释「预留：后续按数据类型映射任务类型，本期不接接口」。
+- 数据源：ClickHouse `${database}.DATA_INFO.record_type`，经 `TaskFileClickHouseMapper.selectAllTaskFiles` → `TaskFileRow.recordType` → `TaskFileItem.recordType` 已是现成链路，后端无需改动。
+- 前端列改为绑定 `prop="recordType"`，渲染 `display(row.recordType)`（空值显示 `—`），宽 90px + `show-overflow-tooltip`；原样展示，不做中文映射与配色。
 - 删除 `TASK_TYPE_OPTIONS` 分段控件（L26-33）、`TASK_TYPE_LABELS` / `taskTypeLabel`、`.type-badge` 样式、`filters.taskType` 与 `buildQuery` 中的 `taskType` 参数。
 - 规则详情弹层副标题 `ruleModalSub`（L595-603）里的「手动/自动判读」改为「判读」。
 - 后端 `taskType` 字段与查询参数保留不动（兼容与后续启用）。
