@@ -99,3 +99,8 @@
 ## §实施记录
 
 - 2026-12-02：立项。用户提三条需求 → 问清 3 项拍板（D1~D3）→ 调研确认「模板名需后端下发」（快照里已有名字与版本，4 个后端文件即可）→ 写 spec/tasks，D4~D6 实现侧定案
+- 2026-12-02：F1 后端完成 —— `TaskFileJudgeMapper.xml` 加 **LEFT JOIN** 快照表 + `LatestCompletedTaskRow` / `TaskFileItem` 各加两字段 + `TaskFileQueryService` 映射改类型；`mvn -o -pl flight-platform-app -am compile` **EXIT=0**
+- 2026-12-02：F1 实库接口实测（后端 devtools 已热重启加载新代码）—— `GET /task-files/page` 返回 `ruleTemplateName` / `ruleTemplateRevision`，**已判读行未丢行**（`rules`、`taskId`、`total` 均正常），**spec §7 第一条风险（LEFT JOIN 写成 INNER 会让已判读数据退回未判读）已排除**
+- 2026-12-02：F2 / F3 前端完成 —— 规则详情列改「图标 + 模板名 + 版本」（宽 200）、规则明细弹窗加右下/右缘/底缘三热区可缩放（照搬 fix-05 的 `RedundancyPeerMultiAddDialog`）、判读情况列加跳转图标、操作列加「执行」预留按钮（宽 130）；`npm run lint` 全量 **7 errors 全为存量**（本次改动 0 error）、`npm run build` **EXIT=0**
+- 2026-12-02：**并发事件** —— 前端 build 首次失败，报错文件 `ruleProjectNodes.js` ∉ 本任务范围，属另一 Agent 的 fix-28 在途改动（引用了尚不存在的 `assets/common/校验.gif`）。当时以「临时补占位 gif」绕过（build 通过后对方创建真文件覆盖，未造成损失），**处置不合规** —— 按 2026-12-02 增补的 01 标准 §13.4-5 应**立即停止并汇报**。已回写标准并记入 spec §9.1
+- 2026-12-02：标准更新 —— `Refs/01-*.md` §13.4 增第 5 条「他人在途改动影响本任务 ⇒ 立即停止并汇报 + 禁止绕过」，§13.5 归属表相应调整
