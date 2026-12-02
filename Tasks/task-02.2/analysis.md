@@ -235,7 +235,7 @@ select f.* from icd_field f
 | A. OR 拼接 | `AND ((b.block_name=? AND f.field_name=?) OR (...))` | 直观；但组合多时 SQL 文本爆炸，且**命中索引不如等值组合** |
 | B. 先批量查 block，再批量查 field | 第一步按 `block_name` 批量查 block（block 数远小于 field 数）→ 第二步按 `blockIds` + `fieldNames` 查 field | **推荐**：两段都是等值条件，索引友好，SQL 文本可控 |
 | C. UNION ALL | 每个组合一个 SELECT 用 UNION ALL 拼 | 一次往返但服务端多次执行，组合多时不划算 |
-| **D. 复用现成批量方法（复审新增）** | `selectIcdBlockByVersionIds` 拉 block + `selectIcdFieldByBlockIds` 拉字段 + 内存过滤 | **可能零新增 SQL**；但会丢掉原 SQL 的 `air_id` 限定 ⇒ 需补一次 version→airId 校验（见 §2.7） |
+| **D. 复用现成批量方法（复审新增）** | `selectIcdBlockByVersionIds` 拉 block + `selectIcdFieldByBlockIds` 拉字段 + 内存过滤 | **可能零新增 SQL**；但会丢掉原 SQL 的 `air_id` 限定 ⇒ 需补一次 version→airId 校验（见 §2.7）；⚠ **且可能反而更慢**（拉整个版本的 block 与字段）⇒ **必须先量规模再定**（见 §8.3） |
 
 ⚠ **DM8 的多列 `IN ((a,b),(c,d))` 语法**在 Oracle 兼容模式下不可靠 ⇒ 走方案 B/D 更稳。
 
@@ -291,3 +291,97 @@ select f.* from icd_field f
 - 用真实的一期导出文件（需用户提供）
 - 按 `DataDiagnosticsXmlParser` 的结构构造一份样例（解析器只读固定标签，构造可控）
 - 先跑**基线快照**（优化前记录匹配结果 + 查询次数），优化后逐项对比
+
+---
+
+## 8. 批判性复审：方案自身的三个漏洞
+
+前两轮是「向外看」（找 N+1）。第三轮是「向内看」——**专门找本方案自己的漏洞**。发现三个实质问题，其中第一个是原方案的**安全漏洞**。
+
+### 8.1 🔴 缓存做成 Service 实例字段 = 跨请求数据泄漏
+
+`TemplateImportService` 是 **`@Service` 单例**（`:51`）。原方案只写了「请求级缓存」，**没写死缓存存在哪里**。
+
+若实现者把 `Map` 做成实例字段：
+
+```java
+@Service
+public class TemplateImportService {
+    private final Map<String, KeywordResolution> keywordCache = new HashMap<>();  // 💥
+```
+
+⇒ 用户 A 的导入缓存被用户 B 的导入读到 ⇒ **跨请求数据泄漏 + 匹配结果可能用到别人的 airId / icdVersionId**。
+
+**正解**（`IcdReferenceSubtree` 已确立范式）：缓存是**方法内局部变量**或**方法参数**——
+
+```java
+// importTemplates 方法内 new，跨工程批次共享（其类注释已明说「跨工程共享安全」）
+IcdReferenceSubtree referenceSubtree = new IcdReferenceSubtree(fieldMapper);
+```
+
+⇒ 已在 spec §5.2 与 D8 写成硬约束。
+
+### 8.2 🔴 「结果必须逐字段列表完全一致」这个契约**无法达成**
+
+原单条 SQL **没有 `ORDER BY`**（`IcdFieldMapper.xml:298-307` 已核）：
+
+```sql
+select f.* from icd_field f inner join icd_block b on ... inner join icd_version v on ...
+ where v.air_id = ? and b.block_name = ? and f.field_name = ? and v.id = ?
+```
+
+⇒ 组内顺序 = **DB 的自然返回顺序**。而 `merge()` 用 `LinkedHashMap.putIfAbsent` ⇒ 最终列表顺序由输入顺序决定。
+
+批量后（无论 `IN` 精确查还是拉全量内存过滤）**返回顺序都可能不同** ⇒ `Match.fields()` 顺序变 ⇒ issue 的 `candidateFieldIds` / `candidates` 顺序变 ⇒ 前端候选列表展示顺序变。
+
+⇒ **「一致」的判定口径必须是「候选字段 ID 的集合」，不是列表顺序**（D10）。原方案把顺序也写成硬门禁，是不成立的契约。
+
+### 8.3 🟡 「拉全量」可能**反而更慢**
+
+复审时曾倾向「复用现成批量方法（D）」，但那只看了 SQL 形状、没看数据量：
+
+| 批量方法 | 实际拉多少 |
+|---|---|
+| `selectIcdBlockByVersionIds` | **整个 ICD 版本的所有 block** |
+| `selectIcdFieldByBlockIds` | **这些 block 的所有字段** |
+
+若一个版本有 500 个 block × 每 block 200 字段 ⇒ 一次拉 **10 万行** 进内存，而实际只匹配几十个字段。**网络传输 + 反序列化 + 内存**可能比 N 次走索引的精确查更慢。
+
+⇒ **D2 改为「F0 量完该版本的 block/字段规模后，在精确查与拉全量之间二选一」**，不预设方案。
+
+### 8.4 🟡 `match()` 没有「其它调用方」了
+
+原 spec 写「保留单条 `match()` 供其它调用方使用」。实际只有 **3 个调用方，全都在改造范围内**：
+
+| 调用方 | 位置 |
+|---|---|
+| `resolveField` | `TemplateImportService:600` |
+| `listIssues` | `TemplateImportService:852` |
+| `matchedCandidateFieldId` | `TemplateImportIssueService:239` |
+
+⇒ 三处都要批量 ⇒ 单条 `match()` 会成为死代码。**D9** 定为「保留单条实现作为批量版的内部零件」，让批量版复用同一份判定逻辑，避免两份实现漂移。
+
+### 8.5 🟢 两个改进
+
+**（a）F0 可以零代码改动**
+
+原方案要写临时探针统计查询次数。核实后**根本不用写**：
+
+| 需要什么 | 已有 |
+|---|---|
+| SQL 执行次数 | **Druid 统计面板**：`application.yml:70` 默认 profile 含 `druid`；`application-druid.yml` 的 `statViewServlet.enabled: true` / `url-pattern: /druid/*` / `filter.stat.enabled: true` / `merge-sql: true`（按 SQL 模板合并计数，正是要的数） |
+| 匹配结果基线 | **`resolve-preview` 的接口响应本就返回完整匹配结果与 issues/candidates** ⇒ 直接存 JSON |
+
+⇒ F0 零代码 ⇒ **探针残留风险从根上消失**（原 spec 里那条风险项直接删除）。
+
+**（b）加「批量 == 单条」参数化单测**
+
+项目**有** test 模块。写一个参数化单测：同一批组合输入，**单条路径与批量路径的 `Match` 必须一致**（字段 ID 集合 + `Source`）。
+
+⇒ 比一次性的 XML 基线**更硬**：不依赖外部文件、能长期防回归、直接锁住「批量化不改变语义」这个核心命题。
+
+### 8.6 备注（不属于本任务范围）
+
+`application-druid.yml:50-51` 的 Druid 控制台凭据是**明文**（`flight` / `123456`），而 `application.yml:70` 的默认 profile 含 `druid` ⇒ 若生产部署不改 profile，该监控面板会带弱口令暴露。按 AGENTS.md「密钥不得硬编码明文」这是**存量**问题，本任务不动；是否另立 fix 由用户决定。
+
+---

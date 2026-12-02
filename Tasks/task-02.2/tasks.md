@@ -16,14 +16,17 @@
 - 禁区核对：Z1~Z7 均不涉及；Z3（Keyword 启动即失败语义）本次只读不改
 - ⚠ **前置**：需一份一期 XML（真实或构造）用于基线对比，缺则不进 F1
 
-## §1 流程 F0：基线快照（改代码前必须完成）
+## §1 流程 F0：基线快照（**零代码改动**，改代码前必须完成）
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
 | F0.1 | 准备一期 XML（真实文件或按 `DataDiagnosticsXmlParser` 结构构造） | 可重复解析的输入 | ⬜ 待实施（**需用户提供或授权构造**，见 spec §8） |
-| F0.2 | 加临时探针统计数据库查询次数 + 记录每个字段的匹配结果与全部 issue | 基线可复现 | ⬜ 待实施 |
-| F0.3 | 跑一次导入，落基线快照（匹配结果 + issue + 查询次数） | 基线文件就绪 | ⬜ 待实施 |
-| F0.4 | 确认基线里的重名场景有样本（供 F3 命名去重对比） | 覆盖 §5.2 的范围一致性问题 | ⬜ 待实施 |
+| F0.2 | 跑一次 `resolve-preview`，**保存接口响应 JSON**（接口本就返回完整匹配结果与 issues/candidates） | 匹配结果基线就绪（**不改任何代码**） | ⬜ 待实施 |
+| F0.3 | 打开 Druid 统计面板（`/druid/*`，`flight`/`123456`），抄下本次请求的 **SQL 执行次数**（`merge-sql` 已按 SQL 模板合并计数） | 查询次数基线就绪（**不改任何代码**） | ⬜ 待实施 |
+| F0.4 | 记下该 ICD 版本的 **block 数 / 字段数** | **D2 选型依据**（精确查 vs 拉全量） | ⬜ 待实施 |
+| F0.5 | 确认基线里覆盖了这些场景：重名、多工程、手工指定字段映射 | 覆盖 §5.2 的范围一致性问题与 §5.1 的三条判定分支 | ⬜ 待实施 |
+
+> ⚠ 批判性复审后**取消了原计划的「临时探针」**：F0 全程零代码改动 ⇒ 探针残留风险从根上消失（F5 也不再有「移除探针」步骤）。
 
 ## §2 流程 F1：Keyword 批量缓存
 
@@ -39,13 +42,15 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F2.1 | 复核能否零新增 SQL：复用 `IcdBlockMapper.selectIcdBlockByVersionIds` + `IcdFieldMapper.selectIcdFieldByBlockIds`（两者均为活的现成方法） | 确认可否直接用 | ⬜ 待实施（复审已确认两者都活着，10+ 处调用） |
-| F2.2 | ⚠ 处理 `air_id` 限定：原单条 SQL 同时限定 `v.air_id` 与 `v.id`，按 versionId 拉 block 会丢前者 ⇒ 补一次 version→airId 校验，或新增带 airId 的批量 SQL | 语义与优化前一致 | ⬜ 待实施 |
+| F2.1 | **按 F0.4 的规模数据定 D2 方案**：版本大 → 精确查（新增带 airId 的批量 block SQL）；版本小 → 复用现成的 `selectIcdBlockByVersionIds` + `selectIcdFieldByBlockIds` | **方案不预设**，由数据决定 | ⬜ 待实施 |
+| F2.2 | ⚠ 处理 `air_id` 限定：原单条 SQL 同时限定 `v.air_id` 与 `v.id`，按 versionId 拉 block 会丢前者 ⇒ 补一次 version→airId 校验（**不等即视为查不到**，与原语义等价），或新增带 airId 的批量 SQL | 语义与优化前一致 | ⬜ 待实施 |
 | F2.3 | `IcdFieldMatcher` 新增批量入口：收集组合 → 批量查 → 按组合索引 | 每字段 1~3 次 → **全程 2~4 次** | ⬜ 待实施 |
-| F2.4 | 批量版**逐组复现**三级判定（手工 id / 块名+字段名 / 报文 ID+字段名）与合并顺序（byName 优先） | 匹配结果与优化前逐字段一致 | ⬜ 待实施 |
+| F2.4 | 批量版**逐组复现**三级判定（手工 id / 块名+字段名 / 报文 ID+字段名）与合并的 byName 优先 | **候选集合**与优化前逐字段一致 | ⬜ 待实施 |
 | F2.5 | 保留 `normalizeMessageId` 原样（决定哪些字段走第二轮查询） | 归一化语义不变 | ⬜ 待实施 |
-| F2.6 | 缓存键含 `airId` / `icdVersionId`，多工程按工程分组 | 不跨工程污染 | ⬜ 待实施 |
-| F2.7 | 单条 `match()` 方法语义不变（保留原路径供其它调用方使用） | 其它调用方零影响 | ⬜ 待实施 |
+| F2.6 | ⚠ **缓存为方法内局部变量/参数，严禁 Service 实例字段**（`@Service` 单例 ⇒ 跨请求泄漏，D8） | 无实例级可变状态 | ⬜ 待实施 |
+| F2.7 | 单条 `match()` 保留为批量版的内部零件（公开入口改批量），不保留两份实现（D9） | 判定逻辑只有一份 | ⬜ 待实施 |
+| F2.8 | **新增「批量 == 单条」参数化单测**：同一批组合输入，两条路径的 `Match` 必须一致（字段 ID 集合 + `Source`） | 单测绿 | ⬜ 待实施 |
+| F2.9 | `mvn -o -pl flight-platform-app -am test` | EXIT=0（存量测试不红） | ⬜ 待实施 |
 
 ## §4 流程 F3：issue 侧批量（复审新增）
 
@@ -68,12 +73,13 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F5.1 | **移除 F0 的临时探针** | 仓库里不留探针代码 | ⬜ 待实施 |
-| F5.2 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ⬜ 待实施 |
-| F5.3 | 同一份 XML 再跑一次，与基线逐项 diff（匹配结果 / issue 内容与顺序 / 落库结果） | **完全一致** | ⬜ 待实施 |
-| F5.4 | 查询次数对比 | 从 `节点数×3 + 字段数×(1~3)` 降到 **≤10 次** | ⬜ 待实施 |
-| F5.5 | 人工眼验：向导 4 步 + 手工指定字段映射路径 + 重名导入 + **保存模板（触发 autoCloseOnSave）** | 匹配步骤明显变快；结果与基线一致 | ⬜ 待实施（用户验证） |
-| F5.6 | `git status` 核对 spec §4 范围 + 单任务提交 + 文档回填 + 看板 §4.1 → §2 | 铁律：看板与文档同批 | ⬜ 待实施 |
+| F5.1 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ⬜ 待实施 |
+| F5.2 | `mvn -o -pl flight-platform-app -am test`（含新增的「批量 == 单条」单测） | EXIT=0 | ⬜ 待实施 |
+| F5.3 | 同一份 XML 再跑一次，与基线 diff（**按候选字段 ID 集合**比对；issue 内容与顺序；落库结果） | **一致** | ⬜ 待实施 |
+| F5.4 | Druid 面板查 SQL 次数 | 从 `节点数×3 + 字段数×(1~3)` 降到 **≤10 次** | ⬜ 待实施 |
+| F5.5 | 人工眼验：向导 4 步 + 手工映射路径 + 重名导入 + **保存模板（autoCloseOnSave）** + **打开问题列表（listIssues）** | 匹配步骤明显变快；结果与基线一致 | ⬜ 待实施（用户验证） |
+| F5.6 | ⚠ code review 专项核对：**无 Service 实例级可变状态**（D8）、无 `IcdFieldMapper.xml:86` 等无关改动 | 零越界改动 | ⬜ 待实施 |
+| F5.7 | `git status` 核对 spec §4 范围 + 单任务提交 + 文档回填 + 看板 §4.1 → §2 | 铁律：看板与文档同批 | ⬜ 待实施 |
 
 ## §未完成/移交项
 
@@ -92,6 +98,9 @@
 | D5 | ICD 批量方法可见性 | 加在 `IcdFieldMapper` / importing 包自建 mapper | 加在 `IcdFieldMapper`（实现侧判定）—— 表归 ICD 域，`IcdFieldMatcher` 已依赖它 |
 | D6 | 缓存实现 | 本地 `Map` / 引入 Caffeine 等 | 本地 `Map`（实现侧判定）—— 请求内缓存无需新依赖，项目有先例 |
 | D7 | 复审发现的 issue 侧 N+1 是否纳入本任务 | 纳入 / 只改导入主链路 | **纳入**（复审后新增 D7）—— `listIssues`（编辑器看问题列表）与 `autoCloseOnSave`（保存模板）都逐条重算候选，是**用户可感知的另外两条慢路径**；两处用同一候选口径，可共用一个批量查询 |
+| D8 | **缓存的存放位置** | Service 实例字段 / 方法内局部变量或方法参数 | **方法内局部变量或方法参数**（批判性复审新增，最高风险）—— `TemplateImportService` 是 `@Service` 单例，实例字段 ⇒ **跨请求数据泄漏**；正解照 `IcdReferenceSubtree`（方法内 new） |
+| D9 | 单条 `match()` 的去留 | 保留为对照 / 改造为批量 | **保留单条实现作为批量版的内部零件**，公开入口改批量（批判性复审新增）—— 复审核实只有 3 个调用方且全都要改；保留它是为了避免两份判定实现漂移 |
+| D10 | 「结果一致」的判定口径 | 逐字段列表完全一致 / **候选字段集合一致** | **候选字段集合一致**（批判性复审修订）—— 原单条 SQL **无 `ORDER BY`** ⇒ 组内顺序本就是 DB 自然返回顺序，**无法复现**，不应作硬门禁 |
 
 ## §关键证据
 
@@ -126,8 +135,29 @@
 | ⚠ `air_id` 限定会丢 | `IcdFieldMapper.xml:298-307`（`where v.air_id=? and v.id=?`）vs 按 versionId 拉 block |
 | 非 bug 说明 | `IcdFieldMapper.xml:86` 的 `parameterType="Long"` 与数组参数不符，但 Mapper 侧有 `@Param("blockIds")` ⇒ 实际走 ParamMap，功能正常（**不要顺手改**） |
 
+### 批判性复审补充证据
+
+| 事实 | 出处 |
+|---|---|
+| 🔴 **`TemplateImportService` 是 `@Service` 单例** ⇒ 缓存做成实例字段 = 跨请求数据泄漏 | `TemplateImportService.java:51` |
+| 🔴 **原单条 SQL 无 `ORDER BY`** ⇒ 组内顺序 = DB 自然返回顺序，**顺序无法复现** | `IcdFieldMapper.xml:298-307` |
+| 🔴 **「拉全量」可能反而更慢**（拉整个版本的 block 与字段） | `selectIcdBlockByVersionIds` / `selectIcdFieldByBlockIds` 的 SQL 形状 |
+| **`match()` 只有 3 个调用方且全都要改**（没有「其它调用方」需要单条路径） | `TemplateImportService:600`、`:852`、`TemplateImportIssueService:239` |
+| 🟢 **Druid 统计可直接读 SQL 次数** ⇒ F0 零代码改动 | `application.yml:70`（默认 profile 含 `druid`）、`application-druid.yml:44-56`（`statViewServlet.enabled` / `filter.stat.enabled` / `merge-sql: true`） |
+| 🟢 **`resolve-preview` 响应本就返回完整匹配结果** ⇒ 基线直接存 JSON | `TemplateImportService.resolvePreview:128-153` + `TemplateImportModels.ResolvePreviewResponse` |
+| 🟢 项目已有 test 模块可放「批量 == 单条」单测 | `flight-platform-app/src/test/java/.../ruleproject/service/impl/RuleProjectIcdSwitchServiceTest.java` |
+| ⚠ Druid 控制台弱口令（`flight`/`123456`）—— 存量问题，本任务只读不改 | `application-druid.yml:50-51` |
+
 ## §实施记录
 
 - 2026-12-02：立项。用户反馈「导入功能后端在循环查库匹配，有些慢」→ 读码核实属实（3 处 N+1，第 4 处影响小）→ 写 issue/analysis/spec/tasks，D1~D6 定案（除 D1~D3 外 D4~D6 为实现侧判定）
 - 2026-12-02：**复审**（完整通读 `TemplateImportService` 1045 行 + `TemplateImportIssueService` 278 行 + `IcdReferenceSubtree` 76 行 + `IcdFieldMatcher` 117 行）⇒ 补 3 处漏掉的 N+1（⑤⑥⑦）、2 个结构性发现（结构检查跑两遍、`destinationProject` 重复）、2 处项目内范式先例（请求级缓存 / Keyword 批量）、2 个现成批量方法 ⇒ **范围由 3 处扩到 6 处**，F2 可能零新增 SQL，D2 修订为「B/D 优先」，新增 D7（issue 侧纳入）
+- 2026-12-02：**批判性复审**（专门找自己方案的漏洞）⇒ 3 个实质问题：
+  - 🔴 `TemplateImportService` 是 `@Service` 单例 ⇒ **缓存做成实例字段 = 跨请求数据泄漏**（原 spec 只写"作用域"没写"存放位置"）⇒ 新增 **D8**
+  - 🔴 原单条 SQL **无 `ORDER BY`** ⇒ 组内顺序本就是 DB 自然返回顺序，**「逐字段列表完全一致」这个契约无法达成** ⇒ 一致口径改为**候选集合**（**D10**），基线 diff 按集合比对
+  - 🟡 「拉全量」可能**反而更慢**（拉整个版本的 block 与字段）⇒ D2 改为「**F0 量完规模后二选一**」，不再预设方案
+  - 🟡 `match()` 没有「其它调用方」了（只有 3 处且全都要改）⇒ **D9** 保留单条作为批量版的内部零件
+  - 🟢 **F0 改为零代码改动**（存接口响应 JSON + 抄 Druid SQL 次数）⇒ 取消临时探针，探针残留风险从根上消失
+  - 🟢 新增「**批量 == 单条**」参数化单测（比一次性 XML 基线更硬，能长期防回归）
+  - ⚠ 另记录（不属于本任务）：Druid 控制台弱口令明文（`flight`/`123456`），建议用户决定是否另立 fix
 - ⚠ 待用户确认：F0 所需的一期 XML（真实文件 or 授权构造样例）—— spec §8，缺则不进 F1
