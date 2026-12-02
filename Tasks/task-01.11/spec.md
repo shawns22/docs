@@ -1,6 +1,6 @@
 # task-01.11 任务规格：数据详情页返回入口 + 模板详情多标签
 
-状态：📋 待实施（spec/tasks 已写，等待用户下达「开始实施」指令）
+状态：✅ 已闭环（2026-12-02）
 关联：[issue.md](./issue.md) | [analysis.md](./analysis.md) | 代码基线：前端 `de5d5bf`
 > 本文档为执行前快照；实际落地与本文的差异见文末「§9 实施后差异」。
 
@@ -230,4 +230,42 @@
 
 ## §9 实施后差异
 
-> 待实施后回填。
+### 9.1 实施结果概览
+
+前端提交：`dce41fd`（5 个文件：`TaskProjectDetailPage.vue` / `TaskFileDetailPage.vue` /
+`panelStore.js` / `viewRegistry.js` / `TabPanel.vue`）
+
+验证：`npm run lint` 7 errors **全为存量**（`treeContextMenu.js` 3 + `TemplateConditionProperties.vue` 1 +
+`RuleProjectTree.vue` 3，与本次改动的 5 个文件无关）；`npm run build` EXIT=0（18.63s）；
+用户人工眼验通过（11 项实测 + 规则列表 / ICD 回归）。
+
+### 9.2 与 spec 描述的差异（4 处，均为实施中的必然修正）
+
+| # | spec 原定 | 实施改为 | 原因 |
+|---|---|---|---|
+| 1 | §5.2-7「标签栏 / 空态互斥」用 `v-if` + `v-else` | 两个都用 `v-show` | `TabPanel` 必须**常驻**（`v-if` 会整个销毁它，内层标签内容随之卸载，切回时页面内状态全丢）；而 `v-else` 规则要求前面必须是 `v-if`/`v-else-if`，`v-show` 不满足 ⇒ eslint `vue/valid-v-else` 报错 |
+| 2 | §5.4-6 URL 反向同步「命中**已开**标签则激活」 | 命中就**开或激活** | 手改地址栏 / 外部链接指向一个未打开的模板时，不开标签等于「改了地址没反应」，与用户直觉不符；已开时行为不变（只激活） |
+| 3 | §5.4-3「树高亮指向激活标签」 | 拆成 `activeNode`（激活标签对应节点）+ `fallbackNode`（兜底：URL → 路由 taskId → 首个可判读模板），高亮 = `activeNode \|\| fallbackNode` | 原 `selected` computed 把「URL 推导」和「兜底」混在一起，标签页化后 URL 与激活标签可能不一致（关掉标签后 URL 仍指着已关的模板），必须拆开，**激活标签才是权威** |
+| 4 | §5.2-3「首屏自动打开标签」 | 触发点定在**树加载成功回调内**（`load()`），不是路由 ready | 树的叶子节点是开标签的前提，路由 ready 时树还没到 |
+
+### 9.3 按 spec 保留未动的项
+
+- `TaskFileDetailPage` 的 `v-if="!embedded"` 返回按钮分支（`:564` / `:840`）**保持原样** —— 按 spec §5.1-4，它是给「独立路由直接渲染详情内容」预留的，本次不清理
+- `panelKeys` 导出未加 `taskDetail`（只用于布局持久化，`templateEdit` 也不在其中）—— 同 spec §4
+- 列表页筛选 / 分页状态在返回后丢失 —— 按 spec §7 不在本任务范围，已登记为移交项
+
+### 9.4 实施中确认的副作用（已接受）
+
+**注册表静态引入 ⇒ 详情页组件进主 chunk**。`viewRegistry.js` 是静态 import，`TaskFileDetailPage`
+随之进入主包（主 chunk +约 100KB 未压缩；`TaskProjectDetailPage` 的独立 chunk 从 ~100KB 缩到 10.8KB）。
+
+核实结论：这是**项目既有模式**而非本次引入 —— task-02.1 加入的 `CurrentTemplateEditor` 本来就在主 chunk 里
+（构建产物中可查到 3 处引用）。故保持一致，不改为「手动赋 `tab.component` 绕开注册表」。
+
+若后续主包体积成为问题，可统一处理（把 `viewRegistry` 改为动态 import），属独立议题。
+
+### 9.5 未采纳的替代方案
+
+- **改 `TabPanel` 用 `keep-alive` 替换 `v-show`** —— 会改变通用组件的挂载语义，影响规则列表的草稿保留（task-02.1 的核心行为），否决
+- **在 `TaskFileDetailPage` 内部用 `provide/inject` 广播激活态** —— 需改通用 `TabPanel` 并给每个 tab 单独的 provider，侵入 4 个既有使用方；改用 `tab.data.active` + `v-bind` 下传，**通用组件零改动**，采纳
+- **`TaskFileDetailPage` 直接监听 `onActivated`** —— `v-show` 不是 keep-alive，钩子不触发，不可行
