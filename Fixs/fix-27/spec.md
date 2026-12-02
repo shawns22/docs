@@ -234,9 +234,23 @@
 
 ## §9 实施后差异
 
-> 完整内容待眼验通过后回填。本节先记录实施过程中已发生的用户反馈修正与并发事件。
+### 9.0 实施结果概览
 
-### 9.1 用户反馈后的四项修正（2026-12-02 第二轮）
+| 仓 | 提交 | 内容 |
+|---|---|---|
+| 后端 | `ec9f9db0` | `TaskFileJudgeMapper.xml` / `TaskFileJudgeMapper.java` / `LatestCompletedTaskRow.java` / `RuleProjectNameRow.java`（新建）/ `TaskFileItem.java` / `TaskFileQueryService.java` —— 6 文件 |
+| 前端 | `9437eec` | `TaskFileManagementPage.vue` —— 1 文件（+226/-11） |
+
+**验证**：
+- 后端 `mvn -o -pl flight-platform-app -am compile` **EXIT=0**
+- 实库 `GET /task-files/page`：`ruleProjectName = '测试工程'`，已判读行未丢行（`rules` 1 条、`taskId` 正常、`total` 不变）
+- 前端 `npm run lint`：7 errors **全为存量**（`treeContextMenu.js` 3 / `TemplateConditionProperties.vue` 1 / `RuleProjectTree.vue` 3），本次改动文件 0 error
+- 前端 `npm run build` **EXIT=0**（18.91s）
+- 用户人工眼验通过（三轮反馈均已落实）
+
+**未做/不做**：不实现「执行」与「下载报告」功能（本期只留入口）；不记标签尺寸记忆；不动右键菜单四项；不动后端已有判读聚合口径。
+
+### 9.1 用户反馈后的五项修正（2026-12-02 第二、三轮）
 
 用户对首版实现提出 4 点反馈，全部落地：
 
