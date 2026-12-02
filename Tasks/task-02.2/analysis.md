@@ -94,6 +94,67 @@ blockMapper.selectIcdBlockById(field.getBlockId())   // ← 但 block 在循环�
 
 `:1026-1028`：`templateMapper.countByName(requested)` 在 `while` 循环里 ⇒ 同名冲突时反复查。正常只查 1 次，可接受。
 
+### 2.5 复审补充：另外三处 N+1（首轮分析遗漏）
+
+首轮分析只覆盖了导入主链路。**完整通读 `TemplateImportService`（1045 行）、`TemplateImportIssueService`（278 行）、`IcdReferenceSubtree`（76 行）后**，发现三处遗漏：
+
+| # | 位置 | 触发时机 | 每条 issue 的查询数 |
+|---|---|---|---|
+| ⑤ | `TemplateImportService.listIssues()`（`:843-858`） | 编辑器打开「待补齐问题」列表 | `projectIcd(templateId)` **在循环体内**（1 次）+ `icdFieldMatcher.match()`（1~3 次）= **2~4 次** |
+| ⑥ | `TemplateImportIssueService.autoCloseOnSave()`（`:140-166`） | **保存模板内容**时自动关闭已处理问题 | 同上：`matchedCandidateFieldId` → `match()` + 循环内 `projectIcd()` = **2~4 次** |
+| ⑦ | `TemplateImportService.persistIssues()`（`:830-841`） | 落库写问题记录 | 每条 issue 一次 `issueMapper.insert`（**N 次写库**，无批量 insert） |
+
+⚠ ⑤ 与 ⑥ 用的是**同一套候选口径**（`TemplateImportIssueService` 的类注释明确写「与 `TemplateImportService#listIssues` 使用同一候选口径」）⇒ 两处可共用同一个批量查询。
+
+⚠ ⑥ 在**用户保存模板**时触发 —— 导入后模板 issue 多时，保存同样会卡。
+
+### 2.6 复审补充：另外两个结构性发现
+
+**（a）结构检查跑两遍 ⇒ Keyword 的 N+1 成本翻倍**
+
+| 阶段 | 调用 |
+|---|---|
+| 预览 `resolvePreview` | `:141` `collectStructureIssues(document, ...)` → `:633` → `collectExperimentStructureIssues` → `collectKeywordIssues` → `resolveKeyword` |
+| 落库 `importExperiment` | `:229` `collectExperimentStructureIssues(experiment, selection, ...)`（**同一个方法**）→ `collectKeywordIssues` → `resolveKeyword` |
+
+⇒ 同一份结构检查（主要是 Keyword 解析）在**预览与落库各跑一次**，而 `resolveKeyword` 是 N+1 ⇒ **Keyword 查询次数 ×2**。
+
+**（b）`destinationProject(folderId)` 重复调用**
+
+`:215` 与 `:219` 各调一次（每次内部 2 次查询：`findFolder` + `findProject`）⇒ 每工程 4 次查询。第二次在 `lockProject` 之后重新读，**是否为了拿锁后的最新值需在实施时确认**（源码无注释说明）。
+
+---
+
+## 2.7 复审收获：项目内已有的两个范式与现成能力
+
+### 范式 A：请求级缓存（`IcdReferenceSubtree`，本任务 D4 的直接先例）
+
+```java
+// IcdReferenceSubtree.java:24-26 类注释
+// 「实例只缓存『报文 → 字段定义』这一层，用于避免同一次导入中反复查询同一份字段表；
+//   每次导入 / 补齐请求都应新建实例，不要作为长期缓存持有。」
+private final Map<Long, Map<Long, List<IcdField>>> childrenByBlock = new HashMap<>();
+```
+
+⇒ **请求级缓存 + 每次请求新建实例 + 不做长期缓存**，与本任务 D4 的决策完全一致 ⇒ 有先例支撑。
+
+### 范式 B：Keyword 批量（`KeywordReferenceValidator`，D2 的直接先例）
+
+见 §4。
+
+### 现成能力：F2 很可能**不需要新增 SQL**
+
+| 现有方法 | 状态 | 用途 |
+|---|---|---|
+| `IcdFieldMapper.selectIcdFieldByBlockIds(Long[])` | **活的**（10+ 处调用：IcdRedundancyMemberServiceImpl、IcdBlockRedundancyGroupServiceImpl、RuleProjectIcdSwitchService、VariableReferenceTreeAssembler…） | 按 block 批量拉字段，带 `order by sort_order, byte_offset, bit_offset_start` |
+| `IcdBlockMapper.selectIcdBlockByVersionIds(Long[])` | 活的（同样 `@Param` 写法） | 按 ICD 版本批量拉 block |
+
+⇒ **F2 候选路径**：① 按 versionId 批量拉 block（1 次）→ 内存建 `blockName→block` / `messageId→block` 映射 → ② 用现成 `selectIcdFieldByBlockIds` 批量拉字段（1 次）→ ③ 内存按 (blockName, fieldName) / (messageId, fieldName) 过滤，逐组复现三级判定。
+
+⚠ **但有一处语义差异必须处理**：原单条 SQL 是 `inner join icd_version v on v.id = b.version_id where v.air_id = ? and v.id = ?` ⇒ **同时**限定 airId 与 versionId；而按 versionId 拉 block **丢掉了 airId 条件**。versionId 正常情况下唯一确定 airId，但**数据异常时行为会不同** ⇒ 按本任务「结果必须一致」的硬约束，需补一次 `version → airId` 校验（1 次查询），或新增一个带 airId 限定的批量 block SQL。
+
+⚠ 另注：`IcdFieldMapper.xml:86` 的 `parameterType="Long"` 与实际数组参数不符（因 Mapper 侧有 `@Param("blockIds")`，实际走 ParamMap，功能正常）—— **不是 bug**，只是声明不准确，不要顺手改（会扩大改动面）。
+
 ---
 
 ## 3. 放大倍数
@@ -174,8 +235,9 @@ select f.* from icd_field f
 | A. OR 拼接 | `AND ((b.block_name=? AND f.field_name=?) OR (...))` | 直观；但组合多时 SQL 文本爆炸，且**命中索引不如等值组合** |
 | B. 先批量查 block，再批量查 field | 第一步按 `block_name` 批量查 block（block 数远小于 field 数）→ 第二步按 `blockIds` + `fieldNames` 查 field | **推荐**：两段都是等值条件，索引友好，SQL 文本可控 |
 | C. UNION ALL | 每个组合一个 SELECT 用 UNION ALL 拼 | 一次往返但服务端多次执行，组合多时不划算 |
+| **D. 复用现成批量方法（复审新增）** | `selectIcdBlockByVersionIds` 拉 block + `selectIcdFieldByBlockIds` 拉字段 + 内存过滤 | **可能零新增 SQL**；但会丢掉原 SQL 的 `air_id` 限定 ⇒ 需补一次 version→airId 校验（见 §2.7） |
 
-⚠ **DM8 的多列 `IN ((a,b),(c,d))` 语法**在 Oracle 兼容模式下不可靠 ⇒ 走方案 B 更稳。
+⚠ **DM8 的多列 `IN ((a,b),(c,d))` 语法**在 Oracle 兼容模式下不可靠 ⇒ 走方案 B/D 更稳。
 
 ### 5.3 匹配语义不能变（硬约束）
 

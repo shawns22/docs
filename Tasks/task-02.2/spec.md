@@ -33,13 +33,16 @@
 
 把一期规则工程导入**匹配阶段**的循环查库改成批量查 + 内存缓存，**匹配结果必须与优化前逐字段完全一致**。
 
-三处目标：
+三处目标（**复审后扩为六处**，见下表）：
 
 | # | 现状 | 目标 |
 |---|---|---|
 | ① | `resolveKeyword()` 每次只查 1 个 code（内部 3 次查询） | 收集全部 code 去重 → **一次**批量查 → Map 缓存 ⇒ 每节点 3 次 → **全程 3 次** |
 | ② | `resolveField()` 每个字段查 1~3 次 ICD 字段 | 收集全部字段组合 → **批量**查 → 按组合取用 ⇒ 每字段 1~3 次 → **全程 2~4 次** |
 | ③ | block 在循环里逐个查 | 随批量结果一并取回或批量查 ⇒ N 次 → 1 次 |
+| ④ | `listIssues()` 每个 issue 重算候选（且 `projectIcd` 在循环内） | 批量算候选 + `projectIcd` 提到循环外 ⇒ 每 issue 2~4 次 → **全程 2~4 次** |
+| ⑤ | `TemplateImportIssueService.autoCloseOnSave()` 每条 issue 重算候选（同 ④） | 与 ④ **共用同一批量查询**（两处本就用同一候选口径） | 每 issue 2~4 次 → **全程 2~4 次** |
+| ⑥ | `persistIssues()` 逐条 `issueMapper.insert` | 批量 insert ⇒ N 次写库 → **1 次** |
 
 ### 1.2 什么算成
 
@@ -64,9 +67,10 @@
 |---|---|---|---|---|---|
 | F0 | 基线快照 | 在改代码前，用同一份 XML 记录匹配结果与查询次数 | 基线文件（匹配结果 JSON + 计数） | 基线可复现、可对比 | §5.4、§6 |
 | F1 | Keyword 批量缓存 | 一次批量查 + Map 缓存 | `TemplateImportService` 改动 | 查询次数降到常数；Keyword 解析结果不变 | §5.2、§5.3 |
-| F2 | ICD 字段批量匹配 | 新增批量 mapper 方法 + 批量取用 | `IcdFieldMapper.java`/`.xml` + `IcdFieldMatcher` + `TemplateImportService` 改动 | 查询次数降到常数；**匹配结果逐字段一致** | §5.2、§5.3 |
-| F3 | block 与命名去重 | block 批量取回；命名去重批量查 | `TemplateImportService` 改动 | 次数进一步下降；结果不变 | §5.2 |
-| F4 | 验证与收口 | 基线对比 + compile + 眼验 + 提交 + 回填 | commit hash + 文档回填 | 与基线一致 + 次数下降 + 眼验通过 | §6、§7 |
+| F2 | ICD 字段批量匹配 | 批量取 block + 批量取字段 + 逐组复现三级判定 | `IcdFieldMatcher` + `TemplateImportService` 改动（**可能无需新增 SQL**，见 §4） | 查询次数降到常数；**匹配结果逐字段一致** | §5.2、§5.3 |
+| F3 | issue 侧批量 | `listIssues` / `autoCloseOnSave` 的候选批量 + `projectIcd` 提到循环外；`persistIssues` 批量 insert | `TemplateImportService` + `TemplateImportIssueService` 改动 | 每条 issue 不再单独查库；候选结果与 issue 落库内容不变 | §5.2 |
+| F4 | block 与命名去重 | block 批量取回；命名去重批量查 | `TemplateImportService` 改动 | 次数进一步下降；结果不变 | §5.2 |
+| F5 | 验证与收口 | 基线对比 + compile + 眼验 + 提交 + 回填 | commit hash + 文档回填 | 与基线一致 + 次数下降 + 眼验通过 | §6、§7 |
 
 > F0 是本任务的**前置**：没有基线就无法证明「结果一致」。
 
@@ -92,7 +96,7 @@
 | ID | 决策 | 备选 | 结果 |
 |---|---|---|---|
 | D1 | 改哪几处 | 只改 Keyword / 三处全改 / 含前端 | **三处全改**（用户反馈指向"匹配慢"的整体，①占查询量的大头、②次之，③顺手） |
-| D2 | ICD 字段批量方法形态 | A OR 拼接；B 先批量查 block 再批量查 field；C UNION ALL | **B**（实现侧判定）—— 两段都是等值条件、索引友好、SQL 文本可控；A 在组合多时文本爆炸，C 服务端多次执行。⚠ DM8 的多列 `IN ((a,b),(c,d))` 不可靠 ⇒ 不用 A 的多列变体 |
+| D2 | ICD 字段批量方法形态 | A OR 拼接；B 先批量查 block 再批量查 field；C UNION ALL；**D 复用现成批量方法** | **B/D 优先**（实现侧判定，**复审后修订**）—— 复审发现 `IcdFieldMapper.selectIcdFieldByBlockIds` 与 `IcdBlockMapper.selectIcdBlockByVersionIds` 都是**活的现成批量方法**（10+ 处调用），可零新增 SQL 完成 F2；⚠ 但按 versionId 拉 block 会丢掉原 SQL 的 `air_id` 限定 ⇒ 需补一次 version→airId 校验，否则改为新增带 airId 的批量 SQL |
 | D3 | 预览与落库是否复用匹配结果 | 各自批量化 / 落库复用预览结果 | **各自批量化**（实现侧判定）—— 复用要跨请求传状态（options 或服务端缓存），涉及接口契约与失效策略；各自批量化已把查询降到常数级，收益差距可忽略 |
 | D4 | 缓存作用域 | 单次请求内 / 跨请求 | **单次请求内**（实现侧判定）—— 跨请求缓存要处理 ICD 版本变化、airId 变更等失效，复杂度与风险远大于收益 |
 | D5 | ICD 批量方法的可见性 | 加在 `IcdFieldMapper`（ICD 域）/ 放在 importing 包自建 mapper | **加在 `IcdFieldMapper`**（实现侧判定）—— `icd_field` 是 ICD 域的表，查询归 ICD 域；且 `IcdFieldMatcher` 已依赖它 |
@@ -112,13 +116,15 @@
   - F0：加基线快照采集（临时探针，见 §5.4；**收口时移除**）
   - F1：`resolveKeyword` 改为「请求级 code 集合 → 批量查 → Map 缓存」
   - F2：字段匹配改为请求级批量；`resolveField` 改为从批量结果取
-  - F3：block 批量取回；命名去重批量查
+  - F3：`listIssues` 的候选批量 + `projectIcd` 提到循环外；`persistIssues` 批量 insert
+  - F4：block 批量取回；命名去重批量查
+- `java/com/huike/flight/platform/business/template/importing/TemplateImportIssueService.java`
+  - F3：`autoCloseOnSave` 的候选批量 + `projectIcd` 提到循环外（与 `listIssues` **共用同一批量查询**）
 - `java/com/huike/flight/platform/business/template/importing/IcdFieldMatcher.java`
   - F2：新增「批量匹配」入口；**单条 `match()` 语义不变**，批量版逐组复现三级判定
-- `java/com/huike/flight/platform/business/icd/mapper/IcdFieldMapper.java`
-  - F2：新增批量查询方法（按 block 批量 + 按 blockIds/fieldNames 批量）
-- `resources/mapper/icd/IcdFieldMapper.xml`
-  - F2：对应的 SQL（等值条件，见 D2）
+- `java/com/huike/flight/platform/business/icd/mapper/IcdFieldMapper.java` / `resources/mapper/icd/IcdFieldMapper.xml`
+  - ⚠ **可能无需改动**：复审发现 `selectIcdFieldByBlockIds` 与 `IcdBlockMapper.selectIcdBlockByVersionIds` 都是**活的现成批量方法**（10+ 处调用），F2 可复用（见 §4 注与 analysis.md §2.7）
+  - 仅当「按 versionId 拉 block 会丢掉原 SQL 的 `air_id` 限定」无法用一次 version→airId 校验补齐时，才新增带 airId 的批量 block SQL
 
 ### 测试改动
 
@@ -157,6 +163,11 @@
 - **block**：随字段批量结果一并取回（字段结果已含 `blockId`）⇒ 用 `IcdFieldMapper.selectIcdFieldByBlockIds` 之类的既有批量方法或新增一次批量 block 查询
 - **命名去重**：一次查回目标文件夹下已用的模板名集合 ⇒ 内存里判重（替代 `countByName` 的 while 循环）
   - ⚠ 命名去重的**结果必须一致**：优化前 `countByName(requested)` 是全局按名计数，优化后若只查目标文件夹范围，**重名判定范围会变** ⇒ 必须保持同样的查询范围（按 `folderId` 限定还是全局，见 D5 外的实现细节，实施时以现有 `countByName` 的 SQL 范围为准）
+- **issue 侧候选**（`listIssues` 与 `TemplateImportIssueService.autoCloseOnSave`）：
+  - 两处用**同一套候选口径**（类注释明说）⇒ 共用一个批量候选查询
+  - `projectIcd(templateId)` 必须**提到循环外**（两处当前都在循环内，每条 issue 重复算同一个模板的 ICD 版本）
+  - 候选字段列表（`candidateFieldIds` / `candidates`）与自动关闭判定结果必须与优化前一致
+- **issue 写入**：`persistIssues` 改批量 insert；写入的字段（issueId/templateId/versionId/status/mappingKey…）与顺序不变
 
 ### 5.3 异常与边界行为不变
 
@@ -202,12 +213,15 @@
 | 风险 | 处置 |
 |---|---|
 | 批量化改动了匹配语义（合并顺序、Source 判定、报文 ID 归一化） | §5.1 把三级判定逐字固化为契约；F0 基线 + F4 逐项 diff 作为硬门禁 |
-| 批量 SQL 组合过多导致 SQL 文本爆炸或索引失效 | D2 走「先批量查 block、再按 blockIds+fieldNames 查 field」两段等值条件；必要时按批次切分（每批 N 组） |
+| 批量 SQL 组合过多导致 SQL 文本爆炸或索引失效 | D2 走「先批量查 block、再批量查 field」两段等值条件；或 D 复用现成批量方法；必要时按批次切分 |
+| ⚠ **复用现成批量方法会丢掉原 SQL 的 `air_id` 限定**（`selectByAirIdAndVersionAndNames` 同时限定 `v.air_id` 与 `v.id`，按 versionId 拉 block 只限定后者） | 补一次 `version → airId` 校验（1 次查询），或新增带 airId 的批量 block SQL；**不得直接省略**（§5.1 的「结果一致」硬约束） |
 | 命名去重改为集合判定后**重名范围变了** | §5.2 明确以现有 `countByName` 的 SQL 范围为准；F0 基线里包含重名场景的样本 |
 | 请求级缓存跨工程污染 | 缓存键必须含 `airId` / `icdVersionId`；多工程场景下按工程分别收集与缓存（选项本身按工程分组） |
-| 探针代码留在仓库 | §5.4 + F4 明确要求移除；提交前 `git status` 核对 |
+| 探针代码留在仓库 | §5.4 + F5 明确要求移除；提交前 `git status` 核对 |
 | 「一期 XML 无样例」导致无法验证 | §6 前置项：真实文件或构造样例二选一；缺文件则本任务不得进入 F1 |
 | `contractConverter.convert` 逐条转 vs 整体转可能有细微差异 | 沿用 `KeywordReferenceValidator` 的整体转写法（项目既有范式），并由基线 diff 兜底 |
+| **复审发现的"结构检查跑两遍"**（预览 `:141` + 落库 `:229` 各跑一次 `collectExperimentStructureIssues`） | Keyword 批量后两遍各付 1 次批量查询（不再是 N+1）⇒ **自然缓解**，不需要额外改动；D3 已定为「各自批量化」，不引入跨阶段缓存 |
+| `destinationProject(folderId)` 被调两次（`:215` + `:219`，锁后重读） | 每工程 4 次查询，影响小；**本次不动**（第二次是否需要拿锁后最新值源码无注释，实施时若不动须在 tasks 注明原因） |
 
 ---
 
