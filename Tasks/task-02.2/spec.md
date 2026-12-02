@@ -100,7 +100,7 @@
 | ID | 决策 | 备选 | 结果 |
 |---|---|---|---|
 | D1 | 改哪几处 | 只改 Keyword / 三处全改 / 含前端 | **三处全改**（用户反馈指向"匹配慢"的整体，①占查询量的大头、②次之，③顺手） |
-| D2 | ICD 字段批量方法形态 | A OR 拼接精确查；B 先按名批量查 block 再批量查 field；C UNION ALL；**D 复用现成批量方法（拉全量）** | **F0 量完 ICD 规模后二选一**（实现侧判定，**批判性复审后修订**）—— D 零新增 SQL（`selectIcdFieldByBlockIds` / `selectIcdBlockByVersionIds` 都是活的现成方法，10+ 处调用），但会**拉整个版本的 block 与字段**；若该版本规模大，D 的一次大结果集可能比 N 次索引精确查**更慢** ⇒ 先用 F0 的 Druid 数据量该版本 block/字段数，再定 D 或 B |
+| D2 | ICD 字段批量方法形态 | A OR 拼接精确查；B 先按名批量查 block 再批量查 field；C UNION ALL；**D 复用现成批量方法（拉全量）** | **D（拉全量）—— F0 实测后定案**（**批判性复审后修订**）：只读 JDBC 实测 version 1002 仅 **block=4、field=880** ⇒ 一次拉全量极小；而精确查要拼 961 个组合的 IN/OR，SQL 文本巨大 ⇒ D 明显更优。⚠ 仍须补一次 `version→airId` 校验（见 §7 风险表），且内存里按 blockName 建映射时**必须保留同名 block 的全部候选**（原 SQL 返回多行 ⇒ `byName.size() != 1`，是语义的一部分）—— D 零新增 SQL（`selectIcdFieldByBlockIds` / `selectIcdBlockByVersionIds` 都是活的现成方法，10+ 处调用），但会**拉整个版本的 block 与字段**；若该版本规模大，D 的一次大结果集可能比 N 次索引精确查**更慢** ⇒ 先用 F0 的 Druid 数据量该版本 block/字段数，再定 D 或 B |
 | D3 | 预览与落库是否复用匹配结果 | 各自批量化 / 落库复用预览结果 | **各自批量化**（实现侧判定）—— 复用要跨请求传状态（options 或服务端缓存），涉及接口契约与失效策略；各自批量化已把查询降到常数级，收益差距可忽略 |
 | D4 | 缓存作用域 | 单次请求内 / 跨请求 | **单次请求内**（实现侧判定）—— 跨请求缓存要处理 ICD 版本变化、airId 变更等失效，复杂度与风险远大于收益。**复审补充**：项目内 `IcdReferenceSubtree` 已是同款范式（类注释：「每次导入/补齐请求都应新建实例，不要作为长期缓存持有」） |
 | D5 | ICD 批量方法的可见性 | 加在 `IcdFieldMapper`（ICD 域）/ 放在 importing 包自建 mapper | **加在 `IcdFieldMapper`**（实现侧判定）—— `icd_field` 是 ICD 域的表，查询归 ICD 域；且 `IcdFieldMatcher` 已依赖它 |

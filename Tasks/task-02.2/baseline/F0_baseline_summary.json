@@ -1,0 +1,244 @@
+{
+  "note": "task-02.2 F0 基线：一期 DataDiagnostics 导入 resolve-preview 的匹配结果与 SQL 次数",
+  "input_file": "Diag Project.DataDiagnostics",
+  "input_size_bytes": 318521,
+  "parsed": {
+    "experiments": 1,
+    "experiment_name": "演示执行",
+    "stage_count": 8,
+    "rule_count": 50,
+    "rule_suite_count": 11
+  },
+  "target": {
+    "project_name": "导入工程",
+    "project_id": "386456230039654400",
+    "folder_name": "导入测试1",
+    "folder_id": "386456317029519360",
+    "air_id": "1001",
+    "icd_version_id": "1002"
+  },
+  "icd_scale": {
+    "icd_block_count_in_version_1002": 4,
+    "icd_field_count_in_version_1002": 880,
+    "icd_version_count_for_air_1001": 2
+  },
+  "resolve_preview": {
+    "elapsed_seconds_run1": 6.84,
+    "elapsed_seconds_run2": 6.09,
+    "matched_field_count": 961,
+    "unmatched_field_count": 11,
+    "issue_count": 11,
+    "issue_code_distribution": {
+      "FIELD_NOT_FOUND": 11
+    },
+    "issues": [
+      {
+        "code": "FIELD_NOT_FOUND",
+        "severity": "WARNING",
+        "message": "未找到匹配的ICD字段",
+        "sourcePath": "/experiments[0]/ruleSuites[1]/rules[2]/baseConditions[0]/fieldInfos[0]",
+        "blockName": "Block_1",
+        "fieldName": "name-1-4"
+      },
+      {
+        "code": "FIELD_NOT_FOUND",
+        "severity": "WARNING",
+        "message": "未找到匹配的ICD字段",
+        "sourcePath": "/experiments[0]/ruleSuites[1]/rules[2]/baseConditions[0]/fieldInfos[1]",
+        "blockName": "Block_1",
+        "fieldName": "name-1-5"
+      },
+      {
+        "code": "FIELD_NOT_FOUND",
+        "severity": "WARNING",
+        "message": "未找到匹配的ICD字段",
+        "sourcePath": "/experiments[0]/ruleSuites[3]/rules[3]/baseConditions[0]/fieldInfos[0]",
+        "blockName": "Block_1",
+        "fieldName": "name-1-4"
+      },
+      {
+        "code": "FIELD_NOT_FOUND",
+        "severity": "WARNING",
+        "message": "未找到匹配的ICD字段",
+        "sourcePath": "/experiments[0]/ruleSuites[3]/rules[3]/baseConditions[0]/fieldInfos[1]",
+        "blockName": "Block_1",
+        "fieldName": "name-1-5"
+      },
+      {
+        "code": "FIELD_NOT_FOUND",
+        "severity": "WARNING",
+        "message": "未找到匹配的ICD字段",
+        "sourcePath": "/experiments[0]/ruleSuites[3]/rules[5]/baseConditions[0]/fieldInfos[0]",
+        "blockName": "Block_1",
+        "fieldName": "name-1-4"
+      },
+      {
+        "code": "FIELD_NOT_FOUND",
+        "severity": "WARNING",
+        "message": "未找到匹配的ICD字段",
+        "sourcePath": "/experiments[0]/ruleSuites[3]/rules[5]/baseConditions[0]/fieldInfos[1]",
+        "blockName": "Block_1",
+        "fieldName": "name-1-5"
+      },
+      {
+        "code": "FIELD_NOT_FOUND",
+        "severity": "WARNING",
+        "message": "未找到匹配的ICD字段",
+        "sourcePath": "/experiments[0]/ruleSuites[9]/rules[0]/baseConditions[2]/fieldInfos[0]",
+        "blockName": "Block5",
+        "fieldName": "变量2"
+      },
+      {
+        "code": "FIELD_NOT_FOUND",
+        "severity": "WARNING",
+        "message": "未找到匹配的ICD字段",
+        "sourcePath": "/experiments[0]/ruleSuites[9]/rules[0]/baseConditions[2]/fieldInfos[1]",
+        "blockName": "Block5",
+        "fieldName": "变量3"
+      },
+      {
+        "code": "FIELD_NOT_FOUND",
+        "severity": "WARNING",
+        "message": "未找到匹配的ICD字段",
+        "sourcePath": "/experiments[0]/ruleSuites[9]/rules[0]/baseConditions[2]/fieldInfos[2]",
+        "blockName": "Block5",
+        "fieldName": "变量4"
+      },
+      {
+        "code": "FIELD_NOT_FOUND",
+        "severity": "WARNING",
+        "message": "未找到匹配的ICD字段",
+        "sourcePath": "/experiments[0]/ruleSuites[9]/rules[0]/baseConditions[3]/fieldInfos[0]",
+        "blockName": "Block5",
+        "fieldName": "变量3"
+      },
+      {
+        "code": "FIELD_NOT_FOUND",
+        "severity": "WARNING",
+        "message": "未找到匹配的ICD字段",
+        "sourcePath": "/experiments[0]/ruleSuites[9]/rules[0]/baseConditions[3]/fieldInfos[1]",
+        "blockName": "Block5",
+        "fieldName": "变量4"
+      }
+    ]
+  },
+  "druid_sql_counts_import_related": [
+    {
+      "sql": "select f.* from icd_field f inner join icd_block b on b.id = f.block_id inner join icd_version v on v.id = b.version_id where v.air_id = ? and b.block",
+      "count": 3790
+    },
+    {
+      "sql": "select argument_id, keyword_id, argument_code, argument_name, description, argument_order, required, value_type, default_value, min_value, max_value f",
+      "count": 621
+    },
+    {
+      "sql": "select keyword_id, keyword_code, keyword_name, description, source_type, library_id, implementation_ref, create_by, create_at, update_by, update_at fr",
+      "count": 621
+    },
+    {
+      "sql": "SELECT option_id, argument_id, option_value, option_label, option_order FROM fp_keyword_argument_option WHERE argument_id IN (?) ORDER BY argument_id,",
+      "count": 547
+    },
+    {
+      "sql": "SELECT p.project_id, p.name, p.dept_id, p.air_id, p.icd_version_id , p.owner_id, p.description, p.stage_template_id, p.create_by, p.create_at , p.upda",
+      "count": 269
+    },
+    {
+      "sql": "select option_id, argument_id, option_value, option_label, option_order from fp_keyword_argument_option where argument_id in ( ? ) order by argument_i",
+      "count": 84
+    },
+    {
+      "sql": "select f.* from icd_field f inner join icd_block b on b.id = f.block_id inner join icd_version v on v.id = b.version_id where v.air_id = ? and b.messa",
+      "count": 83
+    },
+    {
+      "sql": "SELECT t.template_id, p.name AS project_name FROM fp_template t JOIN fp_rule_folder f ON f.folder_id = t.folder_id AND f.is_deleted = ? JOIN fp_rule_p",
+      "count": 34
+    },
+    {
+      "sql": "SELECT p.project_id, p.name, p.dept_id, p.air_id, p.icd_version_id , p.owner_id, p.description, p.stage_template_id, p.create_by, p.create_at , p.upda",
+      "count": 30
+    },
+    {
+      "sql": "SELECT folder_id, project_id, parent_id, name, create_by , create_at, update_by, update_at, is_deleted FROM fp_rule_folder WHERE folder_id = ? AND is_",
+      "count": 29
+    },
+    {
+      "sql": "select id, air_id, version_code, version_name, source_type, source_file, description, created_at, updated_at from icd_version where id = ?",
+      "count": 13
+    },
+    {
+      "sql": "SELECT p.project_id, p.name, p.dept_id, p.air_id, p.icd_version_id , p.owner_id, p.description, p.stage_template_id, p.create_by, p.create_at , p.upda",
+      "count": 13
+    },
+    {
+      "sql": "SELECT folder_id, parent_id, name FROM fp_rule_folder WHERE project_id = ? AND is_deleted = ? ORDER BY name, folder_id",
+      "count": 12
+    },
+    {
+      "sql": "SELECT t.template_id, t.template_name, t.folder_id FROM fp_template t JOIN fp_rule_folder f ON f.folder_id = t.folder_id AND f.is_deleted = ? WHERE f.",
+      "count": 12
+    },
+    {
+      "sql": "select v.id from icd_version v inner join air_plane a on a.id = v.air_id where a.air_code = ? and v.version_name = ?",
+      "count": 11
+    },
+    {
+      "sql": "UPDATE fp_flight_data SET data_name=?, plane_type_code=?, plane_code=?, icd_version=?, fp_icd_version_id=?, icd_rule_name=?, physical_table_name=?, pa",
+      "count": 11
+    },
+    {
+      "sql": "SELECT argument_id, keyword_id, argument_code, argument_name, description , argument_order, required, value_type, default_value, min_value , max_value",
+      "count": 10
+    },
+    {
+      "sql": "SELECT keyword_id, keyword_code, keyword_name, description, source_type , library_id, implementation_ref, create_by, create_at, update_by , update_at ",
+      "count": 10
+    },
+    {
+      "sql": "SELECT f.id FROM icd_field f INNER JOIN icd_block b ON b.id = f.block_id WHERE b.version_id = ? AND f.id IN (?)",
+      "count": 9
+    },
+    {
+      "sql": "SELECT p.project_id, p.name, p.dept_id, p.air_id, p.icd_version_id , p.owner_id, p.description, p.stage_template_id, p.create_by, p.create_at , p.upda",
+      "count": 6
+    },
+    {
+      "sql": "SELECT * FROM ( SELECT TMP_PAGE.*, ROWNUM PAGEHELPER_ROW_ID FROM ( select id, air_id, version_code, version_name, source_type, source_file, descriptio",
+      "count": 5
+    },
+    {
+      "sql": "SELECT count(0) FROM icd_version WHERE air_id = ?",
+      "count": 5
+    },
+    {
+      "sql": "select f.id from icd_field f inner join icd_block b on b.id = f.block_id where b.version_id = ? and f.id in ( ? )",
+      "count": 3
+    },
+    {
+      "sql": "select k.keyword_code, k.keyword_name, k.description as keyword_description, k.keyword_type, a.argument_code as argument_code, a.argument_name as argu",
+      "count": 2
+    },
+    {
+      "sql": "SELECT f.flight_data_id AS flightDataId, f.data_name AS dataName, f.plane_type_code AS planeTypeCode, f.plane_code AS planeCode, f.icd_version AS icdV",
+      "count": 1
+    },
+    {
+      "sql": "SELECT flight_data_id, plane_type_code, plane_code, external_data_id, icd_version, fp_icd_version_id, icd_rule_name, physical_table_name, external_dat",
+      "count": 1
+    },
+    {
+      "sql": "select id, air_id, version_code, version_name, source_type, source_file, description, created_at, updated_at from icd_version where air_id = ? order b",
+      "count": 1
+    },
+    {
+      "sql": "update fp_rule_project set stage_template_id = ?, update_by = ?, update_at = current_timestamp where project_id = ?",
+      "count": 1
+    }
+  ],
+  "druid_total_sql_count_in_window": 8426,
+  "caveats": [
+    "基线窗口内存在并发导入与列表轮询（见 INSERT fp_template 12 次、task_id 查询 683 次），故 SQL 次数为上界；耗时 6.09~6.84s 两次测量稳定。",
+    "Druid reset 后统计仍含旁支查询（列表页 10s 轮询、摄取任务），故按 SQL 模板分类统计。"
+  ]
+}
