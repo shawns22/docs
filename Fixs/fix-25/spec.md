@@ -1,6 +1,6 @@
 # fix-25 任务规格：规则工程树 project 节点展开箭头 + 定位开关语义修正
 
-状态：**🟡 执行中**（2026-12-01）
+状态：**✅ 已闭环**（2026-12-01）
 
 > 本文档为执行前快照，内容未随实施改动；实际落地与本文的差异见文末「§9 实施后差异」。
 
@@ -162,4 +162,68 @@
 
 ## 9. 实施后差异
 
-- （实施后回填）
+### 9.1 实施结果概览
+
+前端提交：`de5d5bf`（仅 `RuleProjectWorkspace.vue` + `RuleProjectTree.vue` 两个文件）
+验证：`npm run build` EXIT=0（26.17s）；`npm run lint` 7 errors 全为存量（stash 对比 HEAD 基线确认）；
+用户人工眼验通过。
+
+### 9.2 D1（箭头方案）—— 实施中修正
+
+**spec 原定**：D1 = CSS 覆盖（`:deep()` 限定 PROJECT 行内覆盖 `.el-tree-node__expand-icon.is-leaf` 的 `visibility`）。
+
+**实施中修正为**：工程子树随工程列表预载 —— `refresh()` 里先 `loadProjectTree` 再赋 `projects.value`。
+
+**修正依据**（Element Plus 2.14 源码核实，三条）：
+
+1. `tree-node.vue_vue_type_script_lang.mjs:114` —— `handleExpandIconClick` 首行 `if (props.node.isLeaf) return;`
+   **叶子节点点箭头直接返回**。CSS 显示出的箭头是「看得见点不动」的假箭头，比不显示更糟。
+2. `node.mjs:95-97` + `250-254` —— `props.isLeaf` 只在 `store.lazy === true && loaded !== true` 时生效；
+   非 lazy 模式下 `isLeaf` **只**由 `childNodes.length` 决定（`node.mjs:257-258`），无法用 props 覆盖。
+3. `node.mjs:177` —— `child = reactive(new Node(child))`，Node 是响应式的，但这不改变上述判定。
+
+结论：要让箭头既可见又可点，project 节点必须**真的有 children**。
+
+**代价**：首屏多发 N 个工程树请求（N = 工程数）。已核实 `loadProjectTree` 的 `projectTrees.has(projectId)` 早退
+使 `onExpandAll` 不重复请求。若工程数很多导致首屏变慢，可改为按需预载（待用户提出再调整）。
+
+### 9.3 D2/D4（守卫位置）—— 实施中修正
+
+**spec 原定**：守卫加在 `RuleProjectWorkspace.vue` 的 `watch(activeTemplateTab)` 内（即路径 B）。
+
+**实施中修正为**：守卫全部收口在 `RuleProjectTree.vue` 内，workspace 侧不改。
+
+**修正依据**：核实发现切标签导致树跳转的路径有**三条**（原 spec 只识别两条，且归属层判断有误）：
+
+| 路径 | 位置 | 判定 |
+|---|---|---|
+| A | tree 内 `watch(activeTemplateTab)` → `locateActiveTabNode()` | 原已有守卫 |
+| B | tree 内 `watch(props.selectedKey)` → `setCurrentKey()` | **在 tree 侧**（原 spec 误归 workspace） |
+| C | tree 内 `:current-node-key="selectedKey"` → EP `watch(currentNodeKey)` → `setCurrentNodeKey(shouldAutoExpandParent=true)` **连带展开父链** | **原 spec 完全未识别** |
+
+对照 ICD 树（`ICDProjectTree.vue:751-760`）可佐证：它**没有** `:current-node-key` 绑定，只靠 `setCurrentKey` 手动控制，
+故「跟随关闭」只需拦一处；规则树因多了该绑定，必须两处同拦。
+
+且 `selected` 同时驱动右侧详情区（`RuleProjectWorkspace.vue:197` `current` computed、`200-205` `showTabPanel`），
+在 workspace 侧拦 `selected` 会引发回归（spec 风险表 F2.4 预判的风险）。
+
+**最终改法**（树组件内，与开关同层）：
+
+- `treeCurrentKey` —— 跟随关闭时冻结在挂起那一刻的 key ⇒ 拦路径 C
+- `watch(props.selectedKey)` 加守卫 ⇒ 拦路径 B
+- `locateActiveTabNode` 原有守卫 ⇒ 拦路径 A
+- workspace 侧 `watch(activeTemplateTab)` 不改，`selected` 照常更新
+
+### 9.4 未采纳的替代方案
+
+- **EP lazy 模式**（`:lazy` + `:load` + `props.isLeaf`）—— 需重构整套懒加载机制
+  （`loadProjectTree` / `projectTrees` / `expandedKeys` / `ensure-loaded` / `onExpandAll` 全部要改），风险高，弃。
+- **在 workspace 侧拦 `selected`** —— 会导致右侧详情区回归（见 9.3），弃。
+- **手动点树节点也完全不动** —— 未采纳。用户口径是「取消选中就不用再定位」，
+  手动点选属用户主动行为，EP 原生 `handleClick` → `setCurrentNodeKey` 仍会高亮（合理）。
+
+### 9.5 与 spec 描述的其余差异
+
+- spec §5 关键行为契约第 4 条「手动点击树节点仍能选中」—— 保持原样，EP 原生行为，未改。
+- spec §7 风险表「F2.4 若右侧详情区异常则改为只跳过 setCurrentKey、保留 selected 更新」
+  —— 实施时确认无需此降级：改为在树侧收口后，workspace 的 `selected` 全程照常更新，右侧不受影响。
