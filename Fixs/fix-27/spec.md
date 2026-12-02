@@ -234,9 +234,38 @@
 
 ## §9 实施后差异
 
-> 完整内容待眼验通过后回填。本节先记录实施过程中已发生的并发事件。
+> 完整内容待眼验通过后回填。本节先记录实施过程中已发生的用户反馈修正与并发事件。
 
-### 9.1 实施过程中的并发事件（处置有偏差，已回写标准）
+### 9.1 用户反馈后的四项修正（2026-12-02 第二轮）
+
+用户对首版实现提出 4 点反馈，全部落地：
+
+| # | 反馈 | 原实现 | 改后 |
+|---|---|---|---|
+| 1 | 详情图标应在文字**左边**，且文字与图标**做成一体**，点文字或点图标都能跳转 | 图标在文字右侧、且是独立 `el-button` | 合并成**一个** `span.judge-detail-link`：`el-icon`（Document）在左、结论文字在右，整体 `@click.stop="openTaskDetail(row)"`；hover 加浅蓝底提示可点（文字本身的通过/未通过/异常配色保持不变） |
+| 2 | 「规则详情」列显示的应是**工程名** | 显示「规则模板名 + 版本号」（`ruleTemplateName` / `ruleTemplateRevision`，取自判读输入快照） | 改为显示**规则工程名** `ruleProjectName` —— 由快照里的模板 id **实时反查**其当前所属工程（工程→文件夹→模板 三层 JOIN） |
+| 3 | 「执行」按钮放在操作列**最左边**，效果与预览报告一致（蓝色 + 悬浮说明） | 放在最后、且是禁用态灰按钮 | 移到**最左**；改为 `link type="primary` 蓝色；tooltip「执行（预留入口）」；点击给 `ElMessage.info` 反馈 |
+| 4 | 「下载报告」按钮也**一样**（蓝色 + 悬浮说明） | 禁用态灰按钮 | 改为 `link type="primary` 蓝色 + 保留 tooltip「下载报告（预留：本期不实现）」+ 点击给 `ElMessage.info` 反馈（与预览报告同款） |
+
+**D2 被用户推翻**：原 D2「规则详情列显示模板名 + 版本号」→ 用户改判为「**工程名**」。连带后端取数路径整体更换：
+
+| | 原方案（快照直取） | 新方案（实时反查工程名） |
+|---|---|---|
+| 快照取什么 | `judgement_template_name` + `judgement_template_revision` | `judgement_template_id` |
+| 工程名从哪来 | — | 新增 `selectRuleProjectNames`：按模板 id **批量** JOIN `fp_rule_project → fp_rule_folder → fp_template` 取 `p.name` |
+| 是否 N+1 | 否 | **必须批量**（列表按 data_id 聚合全量数据文件，逐行反查会 N+1）⇒ 一次 `IN (...)` 查完；**空集合必须短路**（`IN ()` 是非法 SQL） |
+| 接口字段 | `ruleTemplateName` / `ruleTemplateRevision` | `ruleProjectName`（单一字段） |
+
+用户对工程名的两个口径选择（追问后拍板）：
+
+| 决策 | 选择 | 理由 |
+|---|---|---|
+| 工程名取实时值还是判读时的冻结值 | **实时反查** | 与详情页工程树行为一致；冻结名（submission placement）对单任务判读无数据且 JSON 快照解析成本高 |
+| 一个数据文件跑了多个模板（可能分属不同工程）时显示哪个 | **只显示最新那个** | 与 `taskId` 同源（最新已完成判读任务），列宽 200 一个名字刚好 |
+
+**验证**：后端 `mvn compile` EXIT=0；实库 `GET /task-files/page` 返回 `ruleProjectName = '测试工程'`（已判读行未丢行、`rules` 与 `taskId` 均正常）；前端 `npm run lint` 0 error、`npm run build` EXIT=0。
+
+### 9.2 实施过程中的并发事件（处置有偏差，已回写标准）
 
 **事件**：前端 `npm run build` 首次失败，报错为
 
