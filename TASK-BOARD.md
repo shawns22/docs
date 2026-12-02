@@ -13,7 +13,7 @@
 | ✅ 已闭环任务 | **11** |
 | 🚧 执行中任务 | **0** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **3** |
+| 📌 待修问题（已登记） | **4** |
 | ❓ 待答复开放问题 | **0** |
 | 📄 已归档闭环问题 | **21** |
 
@@ -67,6 +67,7 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-22 | UI 界面视觉优化：文字对比度专项复核 + 空态体验 + 绘图窗口布局 + 主色点缀色 + 微交互 | 中 | 立项（2026-11-30，spec/tasks 已落地，D1~D3 决策待拍板） | 前端 | docs/Fixs/fix-22/ |
+| fix-26 | 数据列表页筛选/分页状态在「详情 → 返回」后丢失：筛选、页码、排序、树选中只活在组件内存，路由切换即销毁（仅视图模式与左树宽度存了 localStorage） | 中 | 立项（2026-12-02，spec/tasks 已落地，D1 用户拍板 A1「本次运行内记得、重启归零」，D2~D5 实现侧定案） | 前端 | docs/Fixs/fix-26/ |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
