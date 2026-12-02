@@ -13,9 +13,9 @@
 | ✅ 已闭环任务 | **11** |
 | 🚧 执行中任务 | **0** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **4** |
+| 📌 待修问题（已登记） | **3** |
 | ❓ 待答复开放问题 | **0** |
-| 📄 已归档闭环问题 | **21** |
+| 📄 已归档闭环问题 | **22** |
 
 > ⚠ **铁律**：§1 的计数必须等于 §2/§3/§4 的实际行数。不等即说明漏更新，**当场补齐**。
 > ⚠ 本项目**不设独立的遗留项登记册** —— 问题清单即本表 §4.2，编号即 `Fixs/` 目录的 `fix-<编号>`。
@@ -67,7 +67,6 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-22 | UI 界面视觉优化：文字对比度专项复核 + 空态体验 + 绘图窗口布局 + 主色点缀色 + 微交互 | 中 | 立项（2026-11-30，spec/tasks 已落地，D1~D3 决策待拍板） | 前端 | docs/Fixs/fix-22/ |
-| fix-26 | 数据列表页筛选/分页状态在「详情 → 返回」后丢失：筛选、页码、排序、树选中只活在组件内存，路由切换即销毁（仅视图模式与左树宽度存了 localStorage） | 中 | 立项（2026-12-02，spec/tasks 已落地，D1 用户拍板 A1「本次运行内记得、重启归零」，D2~D5 实现侧定案） | 前端 | docs/Fixs/fix-26/ |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
@@ -102,6 +101,7 @@
 | fix-24 | 数据列表页：去飞机号列、机号改称飞机号、处理状态/任务进度/通过情况合并为「判读情况」、任务类型取 DATA_INFO.record_type 原值、行高 39~53→28px、统计横幅 75→37px 单行化；判读中进度与标签一体，已判读不显示进度与数字 | 2026-12-01 | 前端 614954a + 0a7dd8b / 后端 f97842f5 + docs 本批 | docs/Fixs/fix-24/ | 闭环（两轮）：①列精简/判读情况合并/行高横幅压缩 ②任务类型哈希底色 + 表头复选筛选（后端 recordTypes 参数 + recordTypeOptions 选项）+ 移除统计横幅；lint 0 error / build EXIT=0 / test-compile EXIT=0，用户眼验通过 |
 | fix-23 | 启动默认首页仍为旧任务管理列表，未切到新任务管理多视图；旧视图代码未清理 | 2026-12-01 | 前端 9c5bd78 + 3882da6 + b356752 | docs/Fixs/fix-23/ | 闭环（三轮）：①切新视图+删旧列表 ②修路由重名致默认首页全白（vue-router 同名移除先注册者，name 由默认子路由独享、task-files 改 redirect）③删旧详情/创建页+侧栏图标换任务.svg；build EXIT=0，lint 5 errors 均 pre-existing，用户确认闭环
 | fix-25 | 规则工程树：project 节点首屏缺展开/收起箭头；定位开关「取消选中后仍跳转」 | 2026-12-01 | 前端 de5d5bf + docs 2a5559b 后本批 | docs/Fixs/fix-25/ | 闭环：D1/F1.2 实施中修正（EP 叶子节点点箭头直接 return + 非 lazy 模式 isLeaf 不可用 props 覆盖 ⇒ CSS 方案会得到「看得见点不动」的假箭头，改为工程子树随列表预载）；D2/F2.2 修正（切标签跳转实有三条路径，含未被识别的 :current-node-key 绑定 ⇒ 守卫全部收口树组件内，workspace 侧 selected 照常更新以保右侧详情区）；followSuspended 提升到 workspace 单一控制点，默认选中；build EXIT=0，lint 7 errors 均 pre-existing（stash 对比 HEAD 基线确认），用户眼验通过
+| fix-26 | 数据列表页筛选/分页状态在「详情 → 返回」后丢失：筛选、页码、排序、树选中只活在组件内存，路由切换即销毁（仅视图模式与左树宽度存了 localStorage） | 2026-12-02 | 前端 04570e5 + docs 本批 | docs/Fixs/fix-26/ | 闭环：D1 用户拍板 A1「本次运行内记得、重启归零」；状态搬到应用级 Pinia store，页面其余代码一行未改；D5 实测成立（恢复时仅 1 次 page 请求、页码未被重置，未引入 restoring 标志）；F2.2 实施中修正（filters 是 reactive，Pinia 只 unwrap ref ⇒ 不能走 storeToRefs，否则脚本 8 处 filters.xxx 恒为 undefined 且 ESLint 全绿）；页码越界沿用后端返回的 pageNum，不另写 clamp；lint 7 errors 均存量 / build EXIT=0，用户眼验通过 |
 ---
 
 ## §6 维护提示

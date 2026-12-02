@@ -1,6 +1,6 @@
 # fix-26 任务规格：数据列表页筛选 / 分页状态在「详情 → 返回」后丢失
 
-状态：📋 待实施（spec/tasks 已写，等待用户下达「开始实施」指令）
+状态：✅ 已闭环（2026-12-02）
 关联：[tasks.md](./tasks.md) | 前身：task-01.11（闭环时的 §8 待澄清项与 §未完成移交项）
 
 ---
@@ -222,4 +222,68 @@ taskFileFilterStore
 
 ## §9 实施后差异
 
-> 待实施后回填。
+### 9.1 实施结果概览
+
+前端提交：`04570e5`（3 个文件：`stores/taskFileFilterStore.js` 新建 / `stores/index.js` 导出一行 /
+`pages/task/TaskFileManagementPage.vue` 接线，+46/-7）
+
+验证：`npm run lint` 7 errors **全为存量**（`treeContextMenu.js` 3 + `TemplateConditionProperties.vue` 1 +
+`RuleProjectTree.vue` 3，与本次改动的 3 个文件无关）；`npm run build` EXIT=0（20.55s）；
+用户人工眼验通过（8 项实测 + 列表页回归）。
+
+### 9.2 §5.1 表述修正 —— reactive 状态**不能**走 `storeToRefs`
+
+**spec 原定**：「组件侧 `storeToRefs` 取回后，模板与脚本的用法（`filters.planeType`、`pageNum.value`…）零改动」
+—— 这句话隐含「6 项都能走 `storeToRefs`」，**实施中证伪**。
+
+**实施改为**：`filters` 单独取，其余 5 项走 `storeToRefs`。
+
+```js
+const filters = filterStore.filters                                   // reactive，原样返回
+const { dateRange, sort, pageNum, pageSize, treeSel } = storeToRefs(filterStore)
+```
+
+**原因**：Pinia **只 unwrap `ref`**，`reactive` 原样返回。而 `storeToRefs` 会把 `reactive` 也包成 `ref`
+⇒ 脚本里 `filters.planeCode` 从字符串变成 `undefined`（`ref` 上没有该属性）。
+
+**影响面**：脚本里共 8 处依赖 `filters.xxx`（`buildQuery` 4 处、`watch` 1 处、`resetFilters` 4 处、
+`clearRecordTypeFilter` 1 处）会全部失效 —— 查询条件恒为空、`resetFilters` 会把整个 ref 替换掉、
+`watch(() => filters.planeCode)` 直接不触发。
+
+**为什么没被拦下**：`filters.planeCode` 对 ref 取属性在 JS 里**合法**（返回 `undefined`），
+**eslint 全绿**。是逐处核对脚本用法（模板侧 ref 会自动 unwrap、脚本侧不会）才发现的 —— 又一个
+「静态检查全绿 ≠ 逻辑正确」的实例。
+
+> 📌 **通用教训**：`storeToRefs` 只适用于 `ref` 形态的 state；`reactive` 形态的 state 要直接从
+> store 上取。混用时 ESLint 不会报错，症状是「取到的值恒为 undefined」。
+
+### 9.3 D5 验证结论 —— 恢复期确实不需要 `restoring` 守卫
+
+spec D5 的判断（状态由 store 持有后，组件 setup 时值已就位，`watch(() => filters.planeCode)`
+非 immediate 不触发）**经实测成立**：
+
+- 用户眼验第 3 项确认：恢复时 Network **只有 1 次 `page` 请求**，页码**没有被重置为 1**
+- 推演依据：watch 的 getter 首次求值时记录的就是恢复后的值，值未变化 ⇒ 不触发
+
+⇒ **未引入 `restoring` 标志**，spec §5.3 的时序保证成立。
+
+### 9.4 与 spec 描述的其余差异
+
+| # | spec 原定 | 实施 | 说明 |
+|---|---|---|---|
+| 1 | §4「改动 `TaskFileManagementPage.vue`」 | 实际 +22/-5 行，集中在状态定义与 import | 其余代码（`buildQuery` / `loadPage` / `onFilterChanged` / `resetFilters` / `onSortChange` / `onPageSizeChanged` / 树的三个选择函数）**一行未改**，与 spec §5.2 的预期一致 |
+| 2 | §5.1「不提供 action」 | 照此 | 直接改 state，无样板 |
+| 3 | §6 实测 3 要求「实测确认 watch 不被误触发」 | 已确认（见 9.3） | — |
+
+### 9.5 已接受的副作用（可忽略）
+
+`stores/index.js` 统一 re-export 各 store，而它被大量页面静态 import ⇒ 新 store 随之进入**主 chunk**。
+实测主 chunk 体积 3,608.35 kB → **3,608.39 kB（+0.04 kB）**，可忽略。
+
+### 9.6 未采纳的替代方案
+
+- **`sessionStorage`** —— 与 A1 语义等价（窗口关闭即失），但需手工 JSON 序列化 / 解析，且要处理
+  数组与 `null` 的还原；Pinia 响应式、无序列化，优于它
+- **`localStorage`** —— 违反 A1（用户已拍板），且日期范围跨会话会指向过期区间
+- **前端 clamp 页码** —— 后端返回的 `pageNum` 已覆盖本地值（`loadPage` 现有逻辑），前端再写一套会双源打架（D4 判断成立）
+- **URL query 同步** —— 会让 URL 变长，且与 A1「本次运行内」的语义不匹配；未采纳
