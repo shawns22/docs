@@ -13,7 +13,7 @@
 | ✅ 已闭环任务 | **9** |
 | 🚧 执行中任务 | **0** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **3** |
+| 📌 待修问题（已登记） | **4** |
 | ❓ 待答复开放问题 | **0** |
 | 📄 已归档闭环问题 | **19** |
 
@@ -65,6 +65,7 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-22 | UI 界面视觉优化：文字对比度专项复核 + 空态体验 + 绘图窗口布局 + 主色点缀色 + 微交互 | 中 | 立项（2026-11-30，spec/tasks 已落地，D1~D3 决策待拍板） | 前端 | docs/Fixs/fix-22/ |
+| fix-25 | 规则工程树：project 节点首屏缺展开/收起箭头（工程子树懒加载，children 为空被 EP 判叶子）；定位开关「取消选中后仍跳转」——workspace 侧 watch(activeTemplateTab) 无跟随守卫，无条件改写 selected 触发树 setCurrentKey | 中 | 立项（2026-12-01，spec/tasks 已落地，D1~D4 决策已拍板，待「开始实施」） | 前端 | docs/Fixs/fix-25/ |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
