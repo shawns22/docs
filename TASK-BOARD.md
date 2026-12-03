@@ -13,7 +13,7 @@
 | ✅ 已闭环任务 | **11** |
 | 🚧 执行中任务 | **1** |
 | ⬜ 未处理任务 | **1** |
-| 📌 待修问题（已登记） | **3** |
+| 📌 待修问题（已登记） | **4** |
 | ❓ 待答复开放问题 | **1** |
 | 📄 已归档闭环问题 | **27** |
 
@@ -67,6 +67,7 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-22 | UI 界面视觉优化：文字对比度专项复核 + 空态体验 + 绘图窗口布局 + 主色点缀色 + 微交互 | 中 | 立项（2026-11-30，spec/tasks 已落地，D1~D3 决策待拍板） | 前端 | docs/Fixs/fix-22/ |
+| fix-32 | 一期规则工程导入：①按 XML 的 folderPath 在目标工程下自动建文件夹层级并让规则集模板落到所属文件夹（当前解析器已产出 folderPath，但落库恒用目标文件夹 ⇒ 层级被丢弃）；②阶段模板归属工程节点（历史 stage 模板仍挂文件夹、PROJECT_ID 空）；③applied=false / 空文件夹 / 同名文件夹 / 嵌套 / 模板命名等口径待拍板 | 中 | 立项（2026-12-02，spec/tasks 已落地，D1~D6 待用户拍板后实施） | 前端 + 后端 | docs/Fixs/fix-32/ |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 

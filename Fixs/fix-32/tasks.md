@@ -1,0 +1,119 @@
+# fix-32 任务清单：XML 文件夹识别与落位 + 阶段模板归属 + 工程级导入
+
+> 状态：📋 待实施（D1~D6 待用户拍板；拍板后即可开工）
+
+## §0 开工前基线
+
+- 看板 §4.2 新增 fix-32 行，状态：立项（承接：前端 + 后端）
+- 编号说明：fix-30 / fix-31 已闭环（用户改动），本任务取 **fix-32**
+- 涉及文件：
+  - **后端** `.../business/template/importing/TemplateImportService.java`（落库段）
+  - **后端** `.../business/ruleproject/service/impl/RuleProjectServiceImpl.java` + `RuleProjectService`（新增「按路径取或建文件夹」）
+  - **后端** `.../business/template/importing/DataDiagnosticsXmlParser.java`（**优先不改**，解析器已产出 folderPath）
+  - **前端** `src/renderer/src/pages/template/components/TemplateImportDialog.vue`（向导表达）
+- 验证输入：`docs/Tasks/task-02.2/Diag Project.DataDiagnostics`（用户提供的真实一期导出，已在库）
+- 用户已有改动（已提交，本任务叠加）：后端 `443f9725` / `ac39b117` / `35099491`，前端 `8040ff8` / `09469e9`
+- 本项目的 task-02.2 性能优化（`ImportMatchContext` / `buildIndex`）在合并后仍完整，实施时**不得回退**
+- 禁区核对：Z1~Z7 均不涉及
+
+## §1 流程 F1：决策拍板（硬前置）
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F1.1 | 用户拍板 D1 同名文件夹口径 | 合并 / 分建 | ⬜ 待实施（**需用户确认**） |
+| F1.2 | 用户拍板 D2 `applied=false` 口径 | 跳过 / 照常 | ⬜ 待实施（**需用户确认**） |
+| F1.3 | 用户拍板 D3 空文件夹口径 | 建 / 跳过 | ⬜ 待实施（**需用户确认**） |
+| F1.4 | 用户拍板 D4 嵌套口径 | 建 parent_id 链 / 平铺 | ⬜ 待实施（**需用户确认**） |
+| F1.5 | 用户拍板 D5 模板名前缀口径 | 不带 / 保持现状 | ⬜ 待实施（**需用户确认**） |
+| F1.6 | 用户拍板 D6 历史 12 个模板口径 | 不动 / 迁移 / 清理重导 | ⬜ 待实施（**需用户确认**） |
+| F1.7 | 澄清「文件夹级导入时 XML 文件夹建在目标文件夹之下还是平级」 | 明确 | ⬜ 待实施（**需用户确认**） |
+| F1.8 | 把结论回填 spec §3 | spec 决策点无 ⏳ | ⬜ 待实施 |
+
+## §2 流程 F2：按路径取或建文件夹
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F2.1 | `RuleProjectService` 新增「按路径取或建文件夹（projectId + 路径 + 同名口径）」 | 复用既有文件夹、不新建重复、不覆盖 | ⬜ 待实施 |
+| F2.2 | 实现 D4 口径（建 `parent_id` 链 / 平铺） | 与 XML `<folders>` 结构对应 | ⬜ 待实施 |
+| F2.3 | 实现 D1 口径（同名合并 / 分建）与 D3 口径（空文件夹） | 明确 | ⬜ 待实施 |
+| F2.4 | 单测：同名复用 / 同名分建 / 嵌套 / 空段 / 幂等重复调用 | 全绿 | ⬜ 待实施 |
+
+## §3 流程 F3：规则集按文件夹落位
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F3.1 | `TemplateImportService` 落库段：按规则集 `folderPath` 取/建文件夹，`ruleCreate.setFolderId(该文件夹)` | 模板分散在对应文件夹 | ⬜ 待实施 |
+| F3.2 | `PROJECT_ID` 保持指向目标工程 | 工程级归属正确 | ⬜ 待实施 |
+| F3.3 | 模板名按 D5 口径 | 与决策一致 | ⬜ 待实施 |
+| F3.4 | 文件夹级导入时的落位（§8 澄清项） | 与决策一致 | ⬜ 待实施 |
+| F3.5 | 幂等：重复导入同一文件 ⇒ 文件夹复用、模板名加后缀 | 不覆盖既有内容 | ⬜ 待实施 |
+
+## §4 流程 F4：解析/落库其余口径
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F4.1 | `applied=false` 按 D2 过滤（或不滤） | 与 D2 一致 | ⬜ 待实施 |
+| F4.2 | 解析器**优先不改**（`folderPath` 已够） | 改动面最小 | ⬜ 待实施 |
+| F4.3 | 若向导需要完整文件夹树，再扩展解析模型 | 按需 | ⬜ 待实施 |
+
+## §5 流程 F5：阶段模板归属与历史数据
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F5.1 | 核对新导入：工程无阶段模板 ⇒ `initializeProjectStage` 建并绑工程；有 ⇒ 复用且不导 XML 的 stages | 与 `reuseProjectStage` 现状一致 | ⬜ 待实施 |
+| F5.2 | stage 模板落库形态：`PROJECT_ID` = 工程、`FOLDER_ID` 置空 | 「挂在工程节点下」 | ⬜ 待实施 |
+| F5.3 | 历史数据按 D6 处理；如需迁移 ⇒ **产出 SQL 文件交用户执行** | Agent 不直接改共享库 | ⬜ 待实施 |
+
+## §6 流程 F6：向导表达
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F6.1 | 预览按 XML 文件夹分组展示规则集 | 用户看清落位 | ⬜ 待实施 |
+| F6.2 | 提示将创建/复用的文件夹 | 同名口径透明 | ⬜ 待实施 |
+| F6.3 | 与既有「源文件未启用」标签并存 | 不冲突 | ⬜ 待实施 |
+
+## §7 流程 F7：验证与收口
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F7.1 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ⬜ 待实施 |
+| F7.2 | 全量 `mvn test` | 无新增红 | ⬜ 待实施 |
+| F7.3 | **实测**：空工程下用真实一期文件导入 | 树结构与 XML 对应；规则集分散；工程下有 stage 模板 | ⬜ 待实施（用户验证） |
+| F7.4 | 核对模板的 `FOLDER_ID` / `PROJECT_ID` / `STAGE_TEMPLATE_ID` | 与口径一致 | ⬜ 待实施 |
+| F7.5 | 重复导入 | 文件夹复用、模板名加后缀、不覆盖 | ⬜ 待实施 |
+| F7.6 | 回归：文件夹节点导入、规则工程树、模板编辑器 | 照旧 | ⬜ 待实施（用户验证） |
+| F7.7 | 双仓提交 + 文档回填 + 看板 §4.2 → §5 | 铁律：看板与文档同批 | ⬜ 待实施 |
+
+## §未完成/移交项
+
+| 项 | 原因 | 移交给 | 看板编号 |
+|---|---|---|---|
+| — | — | — | — |
+
+## §决策记录
+
+| ID | 决策 | 备选 | 结果 |
+|---|---|---|---|
+| D1 | 同名文件夹 | 合并 / 分建 | ⏳ 待用户拍板 |
+| D2 | `applied=false` | 跳过 / 照常 | ⏳ 待用户拍板 |
+| D3 | 空文件夹 | 建 / 跳过 | ⏳ 待用户拍板 |
+| D4 | 文件夹嵌套 | 建 parent_id 链 / 平铺 | ⏳ 待用户拍板 |
+| D5 | 模板名前缀 | 不带 / 保持现状 | ⏳ 待用户拍板 |
+| D6 | 历史 12 个模板 | 不动 / 迁移 / 清理重导 | ⏳ 待用户拍板 |
+| D7 | 建文件夹的服务落点 | `RuleProjectService` 新增 / importing 包自建 | **`RuleProjectService` 新增**（实现侧判定）—— 文件夹是工程域实体，`PROJECT_ID` 非空且有树约束与命名去重规则 |
+| D8 | 阶段模板历史数据迁移的执行方式 | Agent 直接执行 / 产出 SQL 交用户 | **产出 SQL 交用户执行**（实现侧判定）—— 本项目惯例，不直接改共享库 |
+
+## §关键证据
+
+- XML 真实结构：`docs/Tasks/task-02.2/Diag Project.DataDiagnostics`（1 工程 / 5 文件夹 / 11 规则集 / 50 规则 / 8 阶段；「基础信息判读」同名 ×2；「文件夹 2」为空）
+- 解析器已产出 `folderPath`（支持嵌套）—— `DataDiagnosticsXmlParser.java:118-131`
+- 落库丢弃 folderPath —— `TemplateImportService.java:268-272`、`:1126-1128`
+- `FP_RULE_FOLDER.PARENT_ID` 可空 ⇒ 文件夹树；`FP_TEMPLATE.FOLDER_ID` / `PROJECT_ID` 可空 ⇒ 可直接挂工程（只读 JDBC）
+- 库现状：4 个文件夹 / 16 个模板；「演示执行」stage 模板 `FOLDER_ID`=导入测试1、`PROJECT_ID` 空；11 个规则模板 `PROJECT_ID` 空
+- 工程级入口已具备（前端 + 后端）—— `ruleProjectNodes.js:52`、`RuleProjectDetail.vue:37`、`TemplateImportDialog.vue:18`、`ImportOptions.projectId`
+- `applied` 只记录不消费 —— `DataDiagnosticsXmlParser.java:130`、`TemplateImportService.java:111/823`、前端 `TemplateImportDialog.vue:564`
+- 与用户改动叠加无冲突 —— `git show 35099491 -- TemplateImportService.java`
+
+## §实施记录
+
+- 2026-12-02：立项。用户提出四条需求并已自行实现其中两条（工程级入口、阶段模板新机制）；调研确认主线缺口是「XML 文件夹识别与落位」；用真实一期 XML + 只读 JDBC 摸清结构与库现状；写 issue/analysis/spec/tasks，D1~D6 待拍板
