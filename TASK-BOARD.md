@@ -46,7 +46,7 @@
 | 任务号 | 标题 | 立项日期 | 过程稿 | 当前流程 | 最近提交 | 备注 |
 |---|---|---|---|---|---|---|
 | task-01.10 | 新任务管理视图详情按钮跳转执行情况（表格列「详情」→ TaskDetail，显示执行情况） | 中 | 用户需求 | docs/Tasks/task-01.10/ | | |
-| task-02.3 | 判读详情改造（复制规则列表界面路线）：①TaskJudgementWorkspace = 整文件复制 RuleProjectWorkspace，与规则列表界面完全同构（左树 + templateEdit 标签池 + 概览 + 对话框全套）；②数据列表「详情」按钮 → 路由跳转 TaskJudgementDetail 页面（task-files/:taskId/judgement，非弹窗）；③工作区挂载时自动往标签池开「判读详情」标签（viewName TaskFileDetail → TaskFileDetailPage，同池与模板标签共存） | 2026-12-03 | docs/Tasks/task-02.3/ | 第 9 轮完成：改回路由页面（722fac3），待用户看效果 | 前端 d2d0f86（纯复制）+ 41772bc（标签池接入）+ 722fac3（弹窗改路由页） | 迭代记录：892a333 删 TabPanel 方向错误已回退；41772bc 曾做成 el-dialog 弹窗，用户质问「之前是弹窗吗」后改回路由页；共用 templateEdit 全局池的隔离问题待定 |
+| task-02.3 | 判读详情改造（复制规则列表界面路线）：①TaskJudgementWorkspace = 整文件复制 RuleProjectWorkspace，与规则列表界面完全同构（左树 + templateEdit 标签池 + 概览 + 对话框全套）；②数据列表「详情」按钮 → 路由跳转 TaskJudgementDetail 页面（task-files/:taskId/judgement，非弹窗）；③工作区挂载时自动往标签池开「判读详情」标签；④只读化（canEdit/canSwitchIcd/canSubmit/canRunTemplate 全 false，创建/修改/提交/执行入口全关）；⑤左树顶部「返回列表」按钮；⑥embedded 模式去判读内容四周缝隙 | 2026-12-03 | docs/Tasks/task-02.3/ | 第 10 轮完成：只读化 + 返回入口 + 通铺（5a8f432），效果获用户认可（「效果可以了」），待用户看第 10 轮细节 | 前端 d2d0f86 + 41772bc + 722fac3 + 5a8f432 | 迭代记录：892a333 删 TabPanel 方向错误已回退；41772bc 弹窗形式纠正为路由页（722fac3）；templateEdit 全局池共用待隔离 |
 
 ---
 
