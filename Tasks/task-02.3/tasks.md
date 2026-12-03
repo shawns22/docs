@@ -1,6 +1,6 @@
 # task-02.3 任务清单：判读详情页改造（去任务概览 + 飞行阶段底部面板）
 
-> 状态：**🚧 实施完成，待用户眼验（第 2 轮改版）**（lint/build 全绿，前端仓已提交 9b98829 + f7e2138；眼验清单见 §5）
+> 状态：**🚧 实施完成，待用户眼验（第 3 轮改版）**（lint/build 全绿，前端仓已提交 9b98829 + f7e2138 + ceeec93；眼验清单见 §5）
 > 范围：**纯前端**（判读详情页 + 新增 1 个组件），后端零改动。
 
 ## §0 流程进度总览
@@ -107,6 +107,19 @@
 | D10 | 第 2 轮眼验反馈：交互集合 | **完全同款**：去掉收缩/最小化按钮，只留 splitter 拖拽 + 标签 X 关闭（推翻第一版 D3/D4 的四件套） | 用户拍板 |
 | D11 | 第 2 轮眼验反馈：图3/图4 去除 | 图3（左树「判读工程」标题栏）+ 图4（详情页头部）移除；「查看报告/刷新」移入结果标题栏；返回列表由侧边栏「任务管理」承担 | 用户拍板 |
 | D12 | 第 2 轮眼验反馈：处置方式 | 第一版之后的全部工作区改动**先 git checkout 回退**，再按新方案重做（避免新旧方案混杂） | 用户拍板 |
+| D13 | 第 3 轮眼验反馈：下区多标签 | **下区做成规则模板编辑器完全一致的多标签属性视图**：「飞行阶段」为固定标签（独立视图），点击结果树 rule/condition 节点新开「属性」标签（X 关闭）；原内嵌检查器整体移除 | 用户拍板（2026-12-03） |
+| D14 | 第 3 轮眼验反馈：返回按钮 | 左树标题栏恢复**精简版**：只保留「返回列表」按钮，不显示「判读工程」大标题 | 用户拍板 |
+
+## §9 第 3 轮眼验反馈改版（ceeec93）
+
+- [x] R1 TaskStagePanel.vue 改纯内容组件：标签条上移页面统一渲染（多标签并排），组件只渲染色带与空态；去 close emit
+- [x] R2 页面下区改多标签属性视图：`propertyTabs`（{id, row}）+ `activeTabId`（'stage' 或 tab.id）+ `stageTabClosed`；`hasDetailTabs` 门控下区 Pane（全关收起、上区 100）
+- [x] R3 点击结果树节点（row-click）= 选中 + 开属性标签（重复点击激活已有标签）；@row-dblclick 移除
+- [x] R4 属性标签内容 = TaskResultProperties（`:definition="activePropertyTab.row.definition"`）；标签文本「属性」+ properties2 图标 + PropertiesCloseButton，样式逐项对齐 `.property-tab`
+- [x] R5 内嵌检查器整体移除：inspectorOpen/inspectorSize/inspectorMaximized/selectedRaw/handleResultSplitResize/closeInspector/toggleInspectorMaximize/statusMetaOf + inspector 全套样式（8 处）+ result-split 系 + inspector-panel transition + @media 引用
+- [x] R6 左树标题栏恢复精简版（只「返回列表」按钮 + border-bottom）
+- [x] R7 lint 三文件 0 problems + build EXIT=0（39.05s）
+- [x] R8 前端提交 **ceeec93**（3 files changed, +371/−606）+ 本文档回填
 
 ## §8 第 2 轮眼验反馈改版（f7e2138）
 

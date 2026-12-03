@@ -271,3 +271,14 @@ D6 原定「组件内部 ref 持有 collapsed/minimized/closed/height，父级�
 | 检查器吸附 | `scrollInspectorIntoView` 体系随「页面滚动」模式一并移除（Splitpanes 管高度，无页面滚动） |
 
 验证：三文件 eslint 0 problems（--fix 修缩进）、build EXIT=0（41.16s）、前端提交 `f7e2138`（+345/−716）。
+
+### 9.8 第 3 轮眼验反馈改版（ceeec93）：下区多标签属性视图（覆盖 9.7 的单面板结构）
+
+用户反馈「顶部的返回按钮没了」+「把规则模板的属性视图也加进来，点击对应的 rule、condition 节点可以展开」，拍板：下区做成与规则模板编辑器完全一致的多标签属性视图；左树标题栏恢复精简版。
+
+- **下区** = `.properties-tabs-panel`（视觉逐项对齐 TemplateLogicWorkspace）：26px 标签条上「飞行阶段」为固定标签（独立视图，不依赖模板数据），点击结果树 rule/condition 节点（row-click）新开「属性」标签（重复点击激活已有标签），标签带 `properties2-colored.svg` 图标 + `PropertiesCloseButton`；标签条右侧放副标/已筛选标/清除筛选（仅飞行阶段激活时）
+- **内嵌检查器整体移除**：inspectorOpen/inspectorSize/inspectorMaximized/selectedRaw/handleResultSplitResize/closeInspector/toggleInspectorMaximize/statusMetaOf 及全套 inspector 样式（result-split/inspector-panel transition/@media 引用）——属性展示统一走下区标签（TaskResultProperties 复用，`:definition` 取激活标签行）
+- **TaskStagePanel 改纯内容组件**：标签条逻辑上移页面，组件只渲染色带/空态（`segments`/`selectedStageId`/`hasStages`/`schemaSupported`/`running` + `select` emit）
+- **状态模型**：`propertyTabs`（{id, row}）+ `activeTabId`（'stage' 或 tab.id）+ `stageTabClosed`；`hasDetailTabs` 门控下区 Pane——全部标签关闭后下区收起、结果区 100%；`resetPageState` 同步重置
+- **左树标题栏恢复精简版**：只保留「返回列表」按钮（不再显示「判读工程」大标题）
+- 验证：三文件 eslint 0 problems、build EXIT=0（39.05s）、前端提交 `ceeec93`（+371/−606）
