@@ -13,9 +13,9 @@
 | ✅ 已闭环任务 | **11** |
 | 🚧 执行中任务 | **1** |
 | ⬜ 未处理任务 | **1** |
-| 📌 待修问题（已登记） | **4** |
+| 📌 待修问题（已登记） | **3** |
 | ❓ 待答复开放问题 | **1** |
-| 📄 已归档闭环问题 | **27** |
+| 📄 已归档闭环问题 | **28** |
 
 > ⚠ **铁律**：§1 的计数必须等于 §2/§3/§4 的实际行数。不等即说明漏更新，**当场补齐**。
 > ⚠ 本项目**不设独立的遗留项登记册** —— 问题清单即本表 §4.2，编号即 `Fixs/` 目录的 `fix-<编号>`。
@@ -67,7 +67,6 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-22 | UI 界面视觉优化：文字对比度专项复核 + 空态体验 + 绘图窗口布局 + 主色点缀色 + 微交互 | 中 | 立项（2026-11-30，spec/tasks 已落地，D1~D3 决策待拍板） | 前端 | docs/Fixs/fix-22/ |
-| fix-32 | 一期规则工程导入：①按 XML 的 folderPath 在目标工程下自动建文件夹层级并让规则集模板落到所属文件夹（当前解析器已产出 folderPath，但落库恒用目标文件夹 ⇒ 层级被丢弃）；②阶段模板归属工程节点（历史 stage 模板仍挂文件夹、PROJECT_ID 空）；③applied=false / 空文件夹 / 同名文件夹 / 嵌套 / 模板命名等口径待拍板 | 中 | 立项（2026-12-02，spec/tasks 已落地，D1~D6 待用户拍板后实施） | 前端 + 后端 | docs/Fixs/fix-32/ |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
@@ -108,6 +107,7 @@
 | fix-29 | 模板导入：fp_template_import_issue 实库 version_id NOT NULL（11-27 快照证实前瞻建列），代码/脚本无此列 ⇒ 产生 OPEN issue 的导入必然失败。热修：INSERT 补列（用户）+ ImportIssue.versionId + persistIssues 填工程绑定 ICD 版本（0 兜底）+ 三条 SELECT 对称读出 | 2026-12-02 | 后端 ac39b117 | docs/Fixs/fix-29/ | 闭环：D1 用户拍板补列路线；D2 version_id=工程绑定 ICD 版本（projectIcd 反查，0 兜底）；compile EXIT=0；实库重导「演示执行」通过，用户确认闭环；衍生事项（脚本同步专项 / Keyword N+1）另立 |
 | fix-30 | ClickHouse `FlightData20261126_FP` 每包心跳字（`pack_value[34]`）恒为 0，改为从 0 起随时间每包递增 1（565756 行 × 4 block） | 2026-12-02 | 数据（ClickHouse，无代码提交）+ docs 本批 | docs/Fixs/fix-30/ | 闭环：D1 用户拍板「新表 INSERT SELECT + RENAME 原子换表」；D2 用户拍板「建本次专用备份表 _bak_20261202」；心跳字位置双向确认（FP_ICD_RULE.sheet_index=34 + pack_value[36]=经度交叉印证）；改写前基线全 0，改写后心跳位偏差 0 行、长度全 220、其余 219 位与备份表逐行差异 0 行、行数/时间轴/block 数不变；踩坑记录：ClickHouse `CREATE TABLE … AS` 只复制结构不复制数据，须补 INSERT SELECT；前后端零改动（判读拍数由 SignalSeriesNormalizer 自增生成，与字段值解耦） |
 | fix-31 | 数据列表批量勾选与执行入口：机型列开头加勾选框（跨页/轮询保留）；操作行（树形并入面包屑行 + 竖线，列表独立一行）含 BAU/ISR/Maint 三复选框（功能预留）+ 执行按钮（无选中置灰并悬浮提示「需要勾选数据文件」+ 按钮后显示已选数量）；点执行弹对话框列出选中文件名与规则详情，取消/确认 | 2026-12-02 | 前端 09469e9 + docs 本批 | docs/Fixs/fix-31/ | 闭环：D1 跨页/轮询保留勾选、D2 勾选框置机型列开头、D3 树形并入面包屑行+竖线/列表独立行、D4 三复选框仅 UI、D5 按钮后显示已选数、D6 确认后提示预留、D7 保留行内执行、D8 弹窗两列 —— 均用户拍板；实现要点：勾选框非 el-table 内置 selection 列故自管 `selectedIds` Set + `selectedFiles` 快照 Map（10s 轮询替换 items）；disabled 按钮不派发鼠标事件，tooltip 须包 span 壳；lint 两文件 0 error（全仓 7 error 与 stash 基线一致零新增）/ build EXIT=0；用户眼验 10 项通过；过程记录：用户口述「已提交」但 git 核实 HEAD 仍是 merge 拉取、改动仍在工作区，经确认由助手代提 `09469e9` |
+| fix-32 | 一期规则工程导入：①按 XML 的 folderPath 在目标工程下自动建文件夹层级并让规则集模板落到所属文件夹（解析器已产出 folderPath，落库却恒用目标文件夹 ⇒ 层级被丢弃）；②阶段模板归属工程节点（历史 stage 模板仍挂文件夹、PROJECT_ID 空）；③applied=false / 空文件夹 / 同名文件夹 / 嵌套 / 模板命名等口径 | 2026-12-03 | 后端 93f1d12a + 前端 3e11509 + docs 本批 | docs/Fixs/fix-32/ | 闭环：D1 同名文件夹**合并**（D1 用户拍板）、D2 `applied=false` **照常导入**、D6 历史 12 个模板**不动**、文件夹级导入落位**建在目标文件夹之下**（D8 用户拍板）；D3 空文件夹跳过 / D4 嵌套建 parent_id 链 / D5 模板名保持带前缀按实现侧判定。实现要点：`RuleProjectService.folderIdByPath` 按 `/` 逐段建链、同名走 `findSiblingId` **复用**（不新建不覆盖）；`TemplateImportService` 落库改按规则集 `folderPath` 取/建文件夹（工程级 ⇒ 工程根下，文件夹级 ⇒ 目标文件夹之下）；`initializeProjectStage` 补 `setProjectId` ⇒ 阶段模板 PROJECT_ID 指向工程、FOLDER_ID 空 ⇒ 落在工程根；前端向导按 folderPath 分组展示 + 提示将创建/复用的文件夹。**两处与 spec 假设的偏差**：阶段模板挂工程靠 `fp_rule_project.STAGE_TEMPLATE_ID` 而非 `fp_template.PROJECT_ID`（补 PROJECT_ID 对现有查询零影响）；D3 天然成立（folderPath 只挂在规则集上，空文件夹无引用）。验证：mvn compile EXIT=0 / 全量 mvn test 59/59 绿 / lint 本文件 0 error / build EXIT=0 / **用户实测导入通过** |
 ---
 
 ## §6 维护提示

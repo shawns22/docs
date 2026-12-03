@@ -1,6 +1,6 @@
 # fix-32 问题登记：一期规则工程导入的工程级入口 / XML 文件夹识别 / 阶段模板归属
 
-状态：📋 已立项（spec/tasks 已落地，D1~D9 已拍板，可开工）
+状态：✅ 已闭环（F1~F7 全部完成，用户实测通过；后端 `93f1d12a` / 前端 `3e11509`）
 关联：[analysis.md](./analysis.md) | [spec.md](./spec.md) | [tasks.md](./tasks.md)
 
 ---

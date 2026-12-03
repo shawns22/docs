@@ -1,6 +1,6 @@
 # fix-32 任务规格：一期规则工程导入的工程级入口 / XML 文件夹识别 / 阶段模板归属
 
-状态：📋 待实施（spec/tasks 已写，D1~D9 已拍板，可开工）
+状态：✅ 已闭环（F1~F7 全部完成，用户实测通过；后端 `93f1d12a` / 前端 `3e11509`）
 关联：[issue.md](./issue.md) | [analysis.md](./analysis.md) | 代码基线：后端 `35099491`、前端 `09469e9`
 
 ---
@@ -237,4 +237,62 @@
 
 ## §9 实施后差异
 
-> 待实施后回填。
+> F2~F6 已实施（**未提交**），F7 实测待人工眼验。以下是实施结果与 spec 的对照。
+
+### 9.1 后端改动
+
+| 文件 | 改动 | 对应 |
+|---|---|---|
+| `business/ruleproject/service/RuleProjectService.java` | 新增 `Long folderIdByPath(long projectId, Long parentFolderId, String path)` | F2 / D7 |
+| `business/ruleproject/service/impl/RuleProjectServiceImpl.java` | 实现「按路径取或建」：按 `/` 逐段建 `parent_id` 链；同一父下同名文件夹走 `findSiblingId` **复用**，不新建、不覆盖 | F2 / D1 / D4 |
+| `business/template/importing/TemplateImportService.java` | 注入 `RuleProjectService`；新增 `ruleSuiteFolderId(projectId, targetFolderId, folderPath)`；`ruleCreate.setFolderId(...)` 由「恒用目标文件夹」改为「按规则集 `folderPath` 取/建后的文件夹」 | F3 / D8 |
+| `business/template/service/impl/CurrentTemplateService.java` | `initializeProjectStage` 补 `request.setProjectId(projectId)` ⇒ 阶段模板 `fp_template.PROJECT_ID` 指向工程，`FOLDER_ID` 为空 ⇒ 落在工程根 | F5.2 |
+| `test/.../RuleProjectServiceImplTest.java` | +5 个单测：空路径返父 / 根级建 / 嵌套建链 / 同名复用 / 目标文件夹之下 / 幂等重复调用 | F2.4 |
+
+**依赖检查**：`TemplateImportService → RuleProjectServiceImpl → {RuleProjectRepository, TemplateRepository, TemplateService→TemplateServiceImpl→{TemplateRepository, TemplateDefinitionService, RuleProjectRepository}}`，
+无一条路径回到 `TemplateImportService` ⇒ **无循环依赖**。
+
+### 9.2 前端改动
+
+| 文件 | 改动 | 对应 |
+|---|---|---|
+| `pages/template/components/TemplateImportDialog.vue` | 新增 `suiteGroups`（按 `folderPath` 分组）+ `folderHint`（列出将创建/复用的文件夹，嵌套逐级展开）；模板区改为「文件夹组头 + 组内规则集行」；「源文件未启用」标签保留在行内 | F6 |
+
+### 9.3 与 spec 假设的两处偏差（结论不变）
+
+1. **F5.2 的必要性低于预期**：阶段模板「挂在工程节点下」由 `fp_rule_project.STAGE_TEMPLATE_ID` 关联 + `FOLDER_ID` 为空即可达成
+   （`TemplateMapper.listProjectTreeTemplates` 的 join 已含 `t.template_type='stage' and t.template_id = p.stage_template_id`），
+   补 `PROJECT_ID` 属于**语义补齐**（所有 `fp_template.project_id` 的查询都带 `template_type='judgement'` 过滤，故对现有查询结果**零影响**）。
+2. **D3「空文件夹跳过」无需专门实现**：解析器的 `folderPath` 只挂在**规则集**上，空文件夹没有任何规则集引用它 ⇒ 天然不会被创建。
+
+### 9.4 真实一期 XML 的预期落位（`Diag Project.DataDiagnostics`）
+
+```
+演示执行（工程）
+├── 基础信息判读/          ← 同名两个 <folders> 合并（D1）
+│   ├── 演示执行 - 用例集合
+│   ├── 演示执行 - RuleSuite 1
+│   ├── 演示执行 - 判读用例集 1..4
+│   └── 演示执行 - 用例集合1
+├── 信号一致性判读/
+│   └── 演示执行 - 用例集合2
+├── 文件夹 1/
+│   ├── 演示执行 - RuleSuite 1 (2)   ← 后端预览按出现次数加后缀
+│   ├── 演示执行 - RuleSuite 2
+│   └── 演示执行 - RuleSuite 3
+└── 演示执行（阶段模板）    ← 挂在工程根（FOLDER_ID 空）
+```
+
+「文件夹 2」无规则集 ⇒ 不建（D3）。共 3 个文件夹、11 个规则集模板。
+
+### 9.5 验证结果
+
+| 项 | 命令 | 结果 |
+|---|---|---|
+| 编译 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 |
+| 单测 | `mvn -o -pl flight-platform-app -am test` | **59/59 绿**，BUILD SUCCESS |
+| 前端静态检查 | `npm run lint`（本文件） | 0 error |
+| 前端构建 | `npm run build` | EXIT=0 |
+| **实测导入** | 空工程导入真实一期 XML | ✅ **用户实测通过**（2026-12-03，用户自行验证导入结果） |
+
+提交：后端 `93f1d12a` / 前端 `3e11509`。
