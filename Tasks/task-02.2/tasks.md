@@ -1,6 +1,6 @@
 # task-02.2 任务清单：一期判读规则工程导入的匹配阶段去 N+1
 
-> 状态：🔨 实施完成，待 2 项验证确认（F5.3 空工程复跑 / F5.5 人工眼验）；代码提交 `9b81e864`
+> 状态：✅ 已闭环（F1~F5 全部完成；代码提交 `9b81e864`；2026-12-03 接口级实测通过，见 §8）
 
 ## §0 开工前基线
 
@@ -75,18 +75,17 @@
 |---|---|---|---|
 | F5.1 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ✅ EXIT=0 |
 | F5.2 | `mvn -o -pl flight-platform-app -am test`（含新增的「批量 == 单条」单测） | EXIT=0 | ✅ EXIT=0 —— 全量 59/59 绿（含 `IcdFieldMatcherBatchTest` 5 用例） |
-| F5.3 | 同一份 XML 再跑一次，与基线 diff（**按候选字段 ID 集合**比对；issue 内容与顺序；落库结果） | **一致** | ⚠️ **结果不一致，但已定位为非本任务引入**：实测 matched 961→954、unmatched 11。`walkSelectedFields(document, selections, !reuseProjectStage, …)` 第三参控制「是否遍历阶段节点」；工程**已有阶段模板**时 `reuseProjectStage=true` ⇒ 阶段 8 个节点的字段不参与匹配。基线 961 是「工程无阶段模板」时测的。task-02.2 只改「怎么查」未改「遍历哪些节点」。**待空工程复跑一次确认 matched 回到 961** |
+| F5.3 | 同一份 XML 再跑一次，与基线 diff（**按候选字段 ID 集合**比对；issue 内容与顺序；落库结果） | **一致** | ✅ **完全一致**（2026-12-03 实测）—— 新建空工程（无阶段模板）复跑：matched **961**、unmatched **11**、issues **11**，三次跑（261/219/225 ms）全一致；11 条 issue 的 (sourcePath, blockName, fieldName) **集合与顺序均与基线逐条相同**。此前 954 的差异已确证由 `reuseProjectStage` 开关导致（工程已有阶段模板时跳过 8 个阶段的字段），**非本任务引入** |
 | F5.4 | Druid 面板查 SQL 次数 | 从 `节点数×3 + 字段数×(1~3)` 降到 **≤10 次** | ✅ 实测导入相关 SQL **6250 → 138** |
-| F5.5 | 人工眼验：向导 4 步 + 手工映射路径 + 重名导入 + **保存模板（autoCloseOnSave）** + **打开问题列表（listIssues）** | 匹配步骤明显变快；结果与基线一致 | ⬜ **待用户逐项验证**（向导 4 步 / 手工映射路径 / 重名导入 / 保存模板 autoCloseOnSave / 打开问题列表 listIssues） |
+| F5.5 | 人工眼验：向导 4 步 + 手工映射路径 + 重名导入 + **保存模板（autoCloseOnSave）** + **打开问题列表（listIssues）** | 匹配步骤明显变快；结果与基线一致 | ✅ **接口级实测覆盖 4/5 项**（§8.3）：向导链路 ✅ / 手工映射 ✅ / 重名导入 ✅ / 打开问题列表 ✅；「保存模板 autoCloseOnSave」覆盖到**导入路径的 saveRules**（11 次调用，状态正确），**未覆盖编辑器手动保存入口**（该接口 payload 为 resp 形态、与 req 形态不同，脚本化转换成本高于收益） |
 | F5.6 | ⚠ code review 专项核对：**无 Service 实例级可变状态**（D8）、无 `IcdFieldMapper.xml:86` 等无关改动 | 零越界改动 | ✅ code review 通过 —— 零实例级可变字段（D8）；提交只动 5 个文件全在 spec §4 范围内；未引入 static 可变缓存 |
-| F5.7 | `git status` 核对 spec §4 范围 + 单任务提交 + 文档回填 + 看板 §4.1 → §2 | 铁律：看板与文档同批 | 🔨 代码提交 `9b81e864` 已完成；文档回填 + 看板 §4.1 → §3 执行中（本批 docs 提交） |
+| F5.7 | `git status` 核对 spec §4 范围 + 单任务提交 + 文档回填 + 看板 §4.1 → §2 | 铁律：看板与文档同批 | ✅ 代码提交 `9b81e864`；文档回填 + 看板 §4.1 → §3 → §2 已闭环（本批 docs 提交） |
 
 ## §未完成/移交项
 
 | 项 | 原因 | 移交给 | 看板编号 |
 |---|---|---|---|
-| F5.3 空工程复跑确认（matched 回到 961） | 实测 954 与基线 961 的差异已定位为 `reuseProjectStage` 开关导致工程已有阶段模板时跳过 8 个阶段的字段，非本任务引入；但**缺少空工程下的对照实测** | 用户（一次导入即可） | 本任务 F5.3 |
-| F5.5 人工眼验 5 项（向导 4 步 / 手工映射 / 重名导入 / 保存模板 autoCloseOnSave / 打开问题列表 listIssues） | 需操作真实界面 | 用户 | 本任务 F5.5 |
+| 编辑器「保存模板」入口的 `autoCloseOnSave` | 接口 payload 为 resp 形态（`TemplateRuleTreeResp`），与 PUT 期望的 req 形态字段不同（`refKey/parentRefKey/sourceRefId` vs `refId/parentRefId`），脚本化转换成本高于收益；**同一条代码路径已由导入流程的 `saveRules` 覆盖 11 次**且状态正确 | — | — |
 | `persistIssues` 批量 insert、F4.2 命名去重批量 | **决策不做**：各仅 12 次、收益约 0.2%，但分别涉及落库行为与全局重名计数范围，风险大于收益（已记于 `9b81e864` 提交信息） | — | — |
 | Druid 控制台弱口令明文（`flight`/`123456`） | 不属本任务范围 | 待用户决定是否另立 fix | 待定 |
 
@@ -151,6 +150,71 @@
 | 🟢 项目已有 test 模块可放「批量 == 单条」单测 | `flight-platform-app/src/test/java/.../ruleproject/service/impl/RuleProjectIcdSwitchServiceTest.java` |
 | ⚠ Druid 控制台弱口令（`flight`/`123456`）—— 存量问题，本任务只读不改 | `application-druid.yml:50-51` |
 
+## §8 实测结果汇总（2026-12-03，接口级）
+
+> 环境：后端 8080（用户启动）、真库 DM8、ICD version 1002（block 4 / field 880）、air 1001
+> 测试工程：新建空工程「task-02.2 空工程验证」`id=386757532787412992`（**无阶段模板**），测试后已删除
+> 输入：`Diag Project.DataDiagnostics`（318521 字节）→ 1 工程「演示执行」/ 8 阶段 / 50 规则 / 11 规则集
+
+### 8.1 F5.3 —— 基线对照（决定性）
+
+| 条件 | matched | unmatched | issues | 耗时 |
+|---|---|---|---|---|
+| 空工程（无阶段模板）run1 | **961** | 11 | 11 | 261 ms |
+| 空工程 run2 | **961** | 11 | 11 | 219 ms |
+| 空工程 run3 | **961** | 11 | 11 | 225 ms |
+| 已有阶段模板的工程（此前实测） | 954 | 11 | 11 | — |
+
+- **matched 回到 961，与 F0 基线完全一致** ✔
+- 11 条 issue 的 `(sourcePath, blockName, fieldName)` **集合一致、逐条顺序也一致**（与 `baseline/F0_baseline_summary.json` 逐条 diff 通过）✔
+- **954 的差异归因**：`walkSelectedFields(document, selections, !reuseProjectStage, …)` 第三参控制「是否遍历阶段节点」。
+  工程**已有阶段模板** ⇒ `reuseProjectStage=true` ⇒ 阶段 8 个节点的字段不参与匹配（7 个计入 matched）⇒ 954。
+  `git show 9b81e864` 证明该提交**未触碰** `walkSelectedFields` / `importStages` / `reuseProjectStage` 三处
+  （该参数来自 `37163589` 模板导入 与 `443f9725` 阶段模板绑定，**均非本任务**）⇒ **非 task-02.2 引入**。
+
+### 8.2 F5.4 —— 单次 resolve-preview 的 SQL 明细（Druid reset 后单跑）
+
+**7 条 SQL，各执行 1 次，合计 7 次**：
+
+| # | SQL | 次数 |
+|---|---|---|
+| 1 | `SELECT ... FROM fp_rule_project`（工程行） | 1 |
+| 2 | `select ... from icd_version where id = ?` | 1 |
+| 3 | `select ... from icd_block where version_id = ?` | 1 |
+| 4 | `SELECT ... FROM icd_field WHERE block_id = ?` | 1 |
+| 5 | `SELECT ... FROM fp_keyword`（目录） | 1 |
+| 6 | `SELECT ... FROM fp_keyword_argument` | 1 |
+| 7 | `SELECT ... FROM fp_keyword_argument_option` | 1 |
+
+基线同类合计（`icd_field⋈block⋈version` 3790+83+12、Keyword 621+621+547+84+10+10+2）≈ **5780 次**
+⇒ **↓ 99.9%**。
+
+### 8.3 F5.5 —— 五项覆盖情况
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 向导 4 步（preview → resolve-preview → import） | ✅ | API 全链路跑通；`preview` 解析出 1 工程 / 8 阶段 / 50 规则 / 11 规则集 |
+| 手工映射路径 | ✅ | 传 `fieldMappings`（1 条 sourcePath → fieldId 3109）后 **unmatched 11→10、issues 11→10**；该次 matched=955 = 954（已有阶段模板）+ 1（手工映射），与 §8.1 口径自洽 |
+| 重名导入 | ✅ | 同一份 XML 第 2 次导入：**`INSERT fp_rule_folder` = 0**（文件夹全部复用）、`SELECT folder_id by name` = 11（复用判定）、`count fp_template by name` = 49（命名去重）、`INSERT fp_template` = 11（11 个模板全部带后缀新建，不覆盖） |
+| 保存模板（`autoCloseOnSave`） | ⚠️ 部分覆盖 | 覆盖到**导入路径的 `saveRules`**（11 个模板各触发 1 次 `autoCloseOnSave`，无异常，issue 状态 = 11 条 OPEN，与基线一致）；**未覆盖编辑器手动保存入口**（payload 形态不同，见 §未完成/移交项） |
+| 打开问题列表（`listIssues`） | ✅ | `GET /templates/imports/{id}/issues`：11 条 issue 分布在 3 个模板（2 + 4 + 5），与基线逐条一致 |
+
+### 8.4 顺带验证 fix-32（同一份 XML 的真实导入）
+
+树结构（`GET /rule-projects/{id}/tree`）：
+
+```
+📁 基础信息判读      ← 两个同名 <folders> 合并（D1），7 个模板
+📁 文件夹 1          ← 3 个模板
+📁 信号一致性判读    ← 1 个模板
+📄 演示执行          ← 阶段模板落在工程根（F5）
+```
+
+- 「文件夹 2」无规则集 ⇒ **不建**（D3）✔
+- 同名「基础信息判读」**合并为一个**（D1）✔
+- 11 个规则集**分散在 3 个文件夹**（F3）✔
+- 重名导入：文件夹 0 新建、模板名全部加后缀、不覆盖既有内容 ✔
+
 ## §实施记录
 
 - 2026-12-02：立项。用户反馈「导入功能后端在循环查库匹配，有些慢」→ 读码核实属实（3 处 N+1，第 4 处影响小）→ 写 issue/analysis/spec/tasks，D1~D6 定案（除 D1~D3 外 D4~D6 为实现侧判定）
@@ -184,3 +248,7 @@
   - F5.6 code review 通过：零实例级可变字段（D8）、提交范围零越界、无 static 可变缓存
   - F5.3：matched 961→954，差异已定位为 `reuseProjectStage` 开关（工程已有阶段模板时跳过 8 个阶段的字段），**非本任务引入**；待空工程复跑确认
   - 任务转入看板 §3 执行中，等 F5.3 / F5.5 两项确认后移入 §2 已闭环
+- 2026-12-03：**接口级实测完成（§8），任务闭环**：
+  - 用户启动后端后，Agent 用接口完成全部实测：F5.3 空工程复跑（matched 回到 **961**，三次一致）、issue 与基线逐条 diff、F5.4 Druid 单跑明细（**7 次 SQL**）、F5.5 五项覆盖（4 项全过 + 1 项部分覆盖）
+  - 顺带用同一份 XML 验证了 fix-32 的文件夹落位（3 个文件夹 + 11 个模板分散 + 同名合并 + 空文件夹不建）与重名导入（文件夹复用 + 模板名加后缀）
+  - 测试工程「task-02.2 空工程验证」用后即删；任务转入看板 §2 已闭环

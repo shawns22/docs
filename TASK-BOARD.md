@@ -10,8 +10,8 @@
 
 | 项 | 数量 |
 |---|---|
-| ✅ 已闭环任务 | **11** |
-| 🚧 执行中任务 | **2** |
+| ✅ 已闭环任务 | **12** |
+| 🚧 执行中任务 | **1** |
 | ⬜ 未处理任务 | **0** |
 | 📌 待修问题（已登记） | **3** |
 | ❓ 待答复开放问题 | **1** |
@@ -37,6 +37,7 @@
 | task-01.3 | 数据判读任务管理多视图（树形工作区 / 列表，原型 v3） | 2026-11-29 | 前端 552853a / 后端 ad5b7756 | docs/Tasks/task-01.3/ | F1~F5 完成；跨仓双提交 + mock 收尾 44d2da2；侧边栏新增「任务管理」入口（与旧页互不干涉）；数据源=ClickHouse DATA_INFO + DM8 按 data_id 聚合判读；眼验 5 轮反馈迭代后通过；dev 模拟数据层默认关闭（开关说明见 QUICK_START.md） |
 | task-02.1 | 模板管理界面优化：规则工程树头部重排 + 模板多标签 + 树跟随定位 | 2026-12-01 | 前端 b0345a8 | docs/Tasks/task-02.1/ | 多标签常驻不丢草稿；展开/收起预加载懒加载工程树；定位对齐 ICD fix-19 跟随开关；标签最短宽度 80px；build EXIT=0，眼验通过 |
 | task-01.11 | 数据详情页：补「返回列表」入口（左树标题栏）+ 右区改模板多标签（参考规则列表，仅激活标签轮询） | 2026-12-02 | 前端 dce41fd + docs 本批 | docs/Tasks/task-01.11/ | 返回入口原为死分支（内容组件 `v-if="!embedded"` + 包装页恒传 embedded）；标签池独立 `taskDetail`，不与规则列表 `templateEdit` 混用；TabPanel 用 `v-show` 常驻 ⇒ keep-alive 失活钩子失效，故加 `active` prop 收敛轮询（仅激活标签轮询），激活态经 `tab.data.active` + `v-bind` 下传，通用 TabPanel 零改动；实施修正 4 处记于 spec §9.2；lint 7 errors 均存量 / build EXIT=0，眼验通过 |
+| task-02.2 | 一期判读规则工程导入：匹配阶段去 N+1（Keyword 单条查改批量缓存 + ICD 字段批量匹配 + block 逐个查改批量），查询次数由「节点数×3 + 字段数×(1~3)」降到常数级，匹配结果须与优化前逐字段一致 | 2026-12-03 | 后端 9b81e864 + docs 本批 | docs/Tasks/task-02.2/ | 闭环：F1 Keyword 批量缓存（`buildMatchContext` 收集去重 code → 一次 `getKeywordCatalogEntriesByCodes` → `Map<code, KeywordResolution>`）/ F2 ICD 字段批量匹配（`IcdFieldMatcher.FieldIndex` 四路索引 byId·byBlockName·byMessageId·byBlockId + `buildIndex`，单条 `match()` 降为内部零件）/ F3 issue 侧候选批量（`listIssues` + `TemplateImportIssueService.autoCloseOnSave`，`projectIcd` 提到循环外）/ F4.1 block 随批量字段一并取回；**F3.3 `persistIssues` 批量 insert 与 F4.2/F4.3 命名去重批量决策不做**（各仅 12 次、收益约 0.2%，但涉及落库行为与全局重名计数范围，风险大于收益）；**D8** 落地：缓存挂方法内局部 `ImportMatchContext`（Service 单例，实例字段会跨请求泄漏）+ `IcdFieldMatcherBatchTest` 5 用例「批量 == 单条」。**性能实测（2026-12-03 接口级，明细见 tasks.md §8）**：resolve-preview **6.84s/6.09s → 0.33s**（空工程复跑 261/219/225ms）；**单次 resolve-preview 的 SQL 5780 → 7 次**（↓99.9%，Druid reset 后单跑）；Keyword 三条 621/621/547 → 各 1 次；完整导入 560 次。**一致性**：空工程复跑 matched 回到 **961**（三次一致）、unmatched 11、issues 11 与基线**集合及顺序逐条相同** —— 此前的 954 已确证由 `reuseProjectStage` 开关（工程已有阶段模板时跳过 8 个阶段的字段）导致，**非本任务引入**（`9b81e864` 未触碰该参数，来源为 `37163589`+`443f9725`）。F5.5 接口级覆盖 4/5（向导链路 / 手工映射 / 重名导入 / 打开问题列表 全过；「编辑器手动保存」入口未覆盖，同路径已由导入的 `saveRules` 覆盖 11 次）。顺带验证 fix-32 文件夹落位（3 个文件夹 + 11 模板分散 + 同名合并 + 空文件夹不建 + 重名导入文件夹复用） |
 
 ---
 
@@ -44,7 +45,6 @@
 
 | 任务号 | 标题 | 立项日期 | 过程稿 | 当前流程 | 最近提交 | 备注 |
 |---|---|---|---|---|---|---|
-| task-02.2 | 一期判读规则工程导入：匹配阶段去 N+1（Keyword 单条查改批量缓存 + ICD 字段批量匹配 + block 逐个查改批量），查询次数由「节点数×3 + 字段数×(1~3)」降到常数级，匹配结果须与优化前逐字段一致 | 2026-12-02 | docs/Tasks/task-02.2/ | F5 验证与收口 | 后端 9b81e864 | 代码已实施并提交：F1 Keyword 批量缓存 / F2 ICD 字段批量匹配（`FieldIndex` 四路索引 + `buildIndex`）/ F3 issue 侧候选批量 / F4.1 block 一并取回；**F3.3 `persistIssues` 批量 insert 与 F4.2 命名去重批量决策不做**（各仅 12 次、收益约 0.2%，涉及落库行为与全局重名计数范围）。性能：**resolve-preview 6.84s/6.09s → 0.33s**、导入相关 SQL **6250 → 138**、Keyword 三条 **621×3 → 2×3**。D8 落地：缓存挂在方法内局部 `ImportMatchContext`（Service 单例，实例字段会跨请求泄漏）。待确认 2 项：F5.3 空工程复跑（matched 961→954 差异已定位为 `reuseProjectStage` 开关跳过阶段节点，**非本任务引入**，待对照实测）、F5.5 人工眼验 5 项 |
 | task-01.10 | 新任务管理视图详情按钮跳转执行情况（表格列「详情」→ TaskDetail，显示执行情况） | 中 | 用户需求 | docs/Tasks/task-01.10/ | | |
 
 ---
