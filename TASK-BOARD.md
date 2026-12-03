@@ -46,7 +46,7 @@
 | 任务号 | 标题 | 立项日期 | 过程稿 | 当前流程 | 最近提交 | 备注 |
 |---|---|---|---|---|---|---|
 | task-01.10 | 新任务管理视图详情按钮跳转执行情况（表格列「详情」→ TaskDetail，显示执行情况） | 中 | 用户需求 | docs/Tasks/task-01.10/ | | |
-| task-02.3 | 判读详情页改造：①移除「任务概览」卡片；②下区做成规则模板编辑器同款多标签属性视图：「飞行阶段」固定标签（独立视图）+ 点击 rule/condition 节点新开属性标签（splitter 拖拽调高，全关收起）；③移除图4 页头，「查看报告/刷新」移入结果标题栏；④左树标题栏精简（只保留返回列表按钮） | 2026-12-03 | docs/Tasks/task-02.3/ | 第 3 轮眼验改版完成，待用户眼验（清单见 tasks §5） | 前端 9b98829 + f7e2138 + ceeec93 | 三轮迭代：V1 自研卡片四件套（9b98829）→ V2 属性视图单面板（f7e2138）→ V3 多标签属性视图 + 内嵌检查器移除（ceeec93，D13~D14）；TaskStagePanel 纯内容化；死代码 statusMap/inspector 全套清理；lint 三文件 0 problems / build EXIT=0 |
+| task-02.3 | 判读详情页改造：①移除「任务概览」卡片；②下区属性视图**逐行照搬**规则模板编辑器实现（properties-tabs-panel + --property-* 主题 + :deep 全套），「飞行阶段」固定标签 + 点击 rule/condition 节点开属性标签（TemplateLogicProperties 只读）；③移除图4 页头，「查看报告/刷新」移入结果标题栏；④左树标题栏精简（只保留返回列表按钮） | 2026-12-03 | docs/Tasks/task-02.3/ | 第 4 轮眼验改版完成，待用户眼验（清单见 tasks §5） | 前端 9b98829 + f7e2138 + ceeec93 + f3fc0d1 | 四轮迭代：V1 自研卡片四件套 → V2 属性视图单面板 → V3 手写多标签复刻 → V4 逐行照搬 + TemplateLogicProperties 只读复用（D15「先完全搬照过来再改造」）；TaskStagePanel 纯内容化；死代码 statusMap/inspector 全套清理；lint 三文件 0 problems / build EXIT=0 |
 
 ---
 

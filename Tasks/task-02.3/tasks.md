@@ -1,6 +1,6 @@
 # task-02.3 任务清单：判读详情页改造（去任务概览 + 飞行阶段底部面板）
 
-> 状态：**🚧 实施完成，待用户眼验（第 3 轮改版）**（lint/build 全绿，前端仓已提交 9b98829 + f7e2138 + ceeec93；眼验清单见 §5）
+> 状态：**🚧 实施完成，待用户眼验（第 4 轮改版）**（lint/build 全绿，前端仓已提交 9b98829 + f7e2138 + ceeec93 + f3fc0d1；眼验清单见 §5）
 > 范围：**纯前端**（判读详情页 + 新增 1 个组件），后端零改动。
 
 ## §0 流程进度总览
@@ -109,6 +109,17 @@
 | D12 | 第 2 轮眼验反馈：处置方式 | 第一版之后的全部工作区改动**先 git checkout 回退**，再按新方案重做（避免新旧方案混杂） | 用户拍板 |
 | D13 | 第 3 轮眼验反馈：下区多标签 | **下区做成规则模板编辑器完全一致的多标签属性视图**：「飞行阶段」为固定标签（独立视图），点击结果树 rule/condition 节点新开「属性」标签（X 关闭）；原内嵌检查器整体移除 | 用户拍板（2026-12-03） |
 | D14 | 第 3 轮眼验反馈：返回按钮 | 左树标题栏恢复**精简版**：只保留「返回列表」按钮，不显示「判读工程」大标题 | 用户拍板 |
+| D15 | 第 4 轮眼验反馈：照搬方式 | 「还是不行，先完全把规则模板搬照过来，再以这个基础改造」——**逐行照搬** TemplateLogicWorkspace 的属性视图实现（外壳/标签条/CSS 变量/:deep 主题），不再手写近似复刻；内容组件改用 **TemplateLogicProperties**（editable=false 只读） | 用户拍板（2026-12-03） |
+
+## §10 第 4 轮眼验反馈改版（f3fc0d1）
+
+- [x] R1 样式照搬：`.properties-tabs-panel`（含 `--property-*` CSS 变量）/ `.properties-tab-bar` / `.properties-tabs-header` / `.property-tab` / `.properties-panel` 过渡 / `:deep` 主题全套（properties-title 蓝头、section-header、property-input、变量表、条件布局等约 40 个选择器）自 TemplateLogicWorkspace.vue 逐行复制
+- [x] R2 结构照搬：`Transition properties-panel` + `properties-tab-bar` 双层容器 + `properties-tabs-header`（overflow-x auto 横滚、::webkit-scrollbar 隐藏），V3 手写的单层结构弃用
+- [x] R3 内容组件：属性标签改用 `TemplateLogicProperties`（`:editable="false"` 只读），判读行补 `nodeClass`（definition.nodeType 小写）/`label`（row.name）兜底字段适配模板树行结构；TaskResultProperties 引用移除
+- [x] R4 判读页辅助块保留：`properties-header-side`（副标/已筛选标/清除筛选，仅 stage 标签激活时显示）+ `stage-clear-filter`
+- [x] R5 script 标签机制对齐原版命名：`activatePropertiesTab` / `closePropertiesTab` / `activePropertiesId` / `hasProperties`
+- [x] R6 lint 三文件 0 problems + build EXIT=0（33.74s）
+- [x] R7 前端提交 **f3fc0d1**（1 file changed, +424/−135）+ 本文档回填
 
 ## §9 第 3 轮眼验反馈改版（ceeec93）
 

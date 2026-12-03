@@ -282,3 +282,13 @@ D6 原定「组件内部 ref 持有 collapsed/minimized/closed/height，父级�
 - **状态模型**：`propertyTabs`（{id, row}）+ `activeTabId`（'stage' 或 tab.id）+ `stageTabClosed`；`hasDetailTabs` 门控下区 Pane——全部标签关闭后下区收起、结果区 100%；`resetPageState` 同步重置
 - **左树标题栏恢复精简版**：只保留「返回列表」按钮（不再显示「判读工程」大标题）
 - 验证：三文件 eslint 0 problems、build EXIT=0（39.05s）、前端提交 `ceeec93`（+371/−606）
+
+### 9.9 第 4 轮眼验反馈改版（f3fc0d1）：逐行照搬规则模板属性视图（覆盖 9.8 的手写复刻）
+
+用户反馈「还是不行，先完全把规则模板搬照过来，再以这个基础改造」——V3 的手写近似复刻弃用，改为**逐行照搬** TemplateLogicWorkspace.vue 的属性视图实现，再作判读改造：
+
+- **样式照搬**：`.properties-tabs-panel`（含 `--property-border/-soft/-heading/-text/-header` CSS 变量）、标签条、`.property-tab`、`properties-panel` 过渡、`:deep` 主题全套（properties-title 17px 蓝头、section-header、property-input/select、变量/参数表、条件布局修正等约 40 个选择器）逐行复制——V3 手写块的差异（卡片圆角、字重、无 :deep 主题）全部消除
+- **内容组件升级**：属性标签改用规则模板的 `TemplateLogicProperties`（`:editable="false"` 只读模式），判读行构造时补 `nodeClass`（`definition.nodeType` 小写）与 `label`（节点名）适配模板树行结构；V3 用的 `TaskResultProperties` 引用移除
+- **结构照搬**：`Transition properties-panel` + `properties-tab-bar` 双层容器（V3 是单层 header+content）；标签机制函数名对齐原版（`activatePropertiesTab`/`closePropertiesTab`/`activePropertiesId`/`hasProperties`）
+- **保留的判读页辅助块**（原版没有、判读页特有）：标签条右侧 `properties-header-side`（副标/已筛选标/清除筛选）与 `.stage-clear-filter`
+- 验证：三文件 eslint 0 problems、build EXIT=0（33.74s）、前端提交 `f3fc0d1`（+424/−135）
