@@ -46,7 +46,7 @@
 | 任务号 | 标题 | 立项日期 | 过程稿 | 当前流程 | 最近提交 | 备注 |
 |---|---|---|---|---|---|---|
 | task-01.10 | 新任务管理视图详情按钮跳转执行情况（表格列「详情」→ TaskDetail，显示执行情况） | 中 | 用户需求 | docs/Tasks/task-01.10/ | | |
-| task-02.3 | 判读详情改造（复制规则列表界面路线）：①TaskJudgementWorkspace = 整文件复制 RuleProjectWorkspace，与规则列表界面完全同构；②数据列表「详情」按钮 → 路由跳转 TaskJudgementDetail 页面；③工作区挂载时自动开「判读详情」标签；④只读化 + embedded 去缝隙；⑤独立 judgement 标签池；⑥返回按钮与搜索框同行 + 标签栏行高 33px 齐平 + 侧边栏保持数据列表选中；⑦飞行阶段视图按设计图改版（时间轴标题 + 色带相连 + 阶段明细表/展开子记录） | 2026-12-03 | docs/Tasks/task-02.3/ | 第 13 轮完成：飞行阶段视图设计图改版（a5ee524），待用户看效果 | 前端 d2d0f86 + 41772bc + 722fac3 + 5a8f432 + 7bedc7d + 03bb1bc + a5ee524 | 迭代记录：892a333 删 TabPanel 方向错误已回退；41772bc 弹窗形式纠正为路由页；templateEdit 池泄漏已由 judgement 独立池修复；TaskStagePanel 按设计图重做（色带 + 明细表，行底色 = 阶段色浅调，行点击筛选，箭头展开识别窗口子记录） |
+| task-02.3 | 判读详情改造（复制规则列表界面路线）：①TaskJudgementWorkspace = 整文件复制 RuleProjectWorkspace，与规则列表界面完全同构；②数据列表「详情」按钮 → 路由跳转 TaskJudgementDetail 页面；③工作区挂载时自动开「判读详情」标签；④只读化 + embedded 去缝隙；⑤独立 judgement 标签池；⑥返回按钮与搜索框同行 + 标签栏行高 33px 齐平 + 侧边栏保持数据列表选中；⑦飞行阶段视图按设计图改版（时间轴标题 + 色带相连 + 阶段明细表/展开子记录）；⑧结果树参照规则列表表格风格（顶部筛选框 + 名称列复选框）+ 左树只显示数据选择的工程并默认展开 | 2026-12-03 | docs/Tasks/task-02.3/ | 第 14 轮完成：表格风格参照规则列表 + 左树单工程过滤 + 默认展开（57fc276），待用户看效果 | 前端 d2d0f86 + 41772bc + 722fac3 + 5a8f432 + 7bedc7d + 03bb1bc + a5ee524 + 57fc276 | 迭代记录：892a333 删 TabPanel 方向错误已回退；41772bc 弹窗形式纠正为路由页；templateEdit 池泄漏已由 judgement 独立池修复；TaskStagePanel 按设计图重做；第 14 轮 TaskResultTree 加 filterText 树形过滤（保留父链）与 checkedIds 复选框（selection-change 上抛备用），左树按 ruleProjectName 匹配过滤（未匹配兜底全量）、挂载时 onExpandAll 默认展开 |
 
 ---
 
