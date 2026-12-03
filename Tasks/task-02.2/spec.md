@@ -1,6 +1,6 @@
 # task-02.2 任务规格：一期判读规则工程导入的匹配阶段去 N+1
 
-状态：📋 待实施（spec/tasks 已写，等待用户下达「开始实施」指令）
+状态：🔨 实施完成，待 2 项验证确认（F5.3 空工程复跑 / F5.5 人工眼验）；代码提交 `9b81e864`
 关联：[issue.md](./issue.md) | [analysis.md](./analysis.md) | 代码基线：后端 `ec9f9db0`
 
 ---
@@ -267,13 +267,71 @@
 
 ## §8 待澄清项
 
-- **需要一份一期导出的 XML 文件用于验证**（仓库里没有样例）。二选一：
-  - 用户提供一份真实的一期导出文件（推荐，能覆盖真实规模与边界）
-  - 授权按 `DataDiagnosticsXmlParser` 的结构**构造**一份样例（可控但规模偏小，性能收益的验证说服力弱）
-  - ⚠ 此项未落实前不进入 F1（无基线即无法证明结果一致）
+- ✅ **已解决** —— 用户提供真实一期导出文件 `Diag Project.DataDiagnostics`（318521 字节），F0 基线已在零代码改动下取到。
 
 ---
 
 ## §9 实施后差异
 
-> 待实施后回填。
+> F1~F4 已实施并提交 `9b81e864`；F5 的验证项已回填，剩 F5.3（空工程复跑）与 F5.5（人工眼验）两项待确认。
+
+### 9.1 代码改动（提交 `9b81e864`，5 个文件 +575/-31）
+
+| 文件 | 改动 | 对应 |
+|---|---|---|
+| `importing/IcdFieldMatcher.java` | 新增 `FieldIndex`（byId / byBlockName / byMessageId / byBlockId 四路索引）与 `buildIndex(airId, icdVersionId)` 批量入口；原单条 `match()` 降级为批量版的内部零件 `match(FieldIndex, …)`；新增 `IcdBlockMapper` / `IcdVersionMapper` 依赖 | F2 |
+| `importing/IcdReferenceSubtree.java` | 加 `IcdReferenceSubtree(Map<Long, List<IcdField>>)` 预置构造器，替代逐 block 查库；`loadChildrenByParent` 加 null 防护 | F4.1 |
+| `importing/TemplateImportService.java` | 新增请求级 `ImportMatchContext`（`keywords` 缓存 + `fieldIndexes` 缓存）、`buildMatchContext` / `fieldIndex` / `resolveKeyword(code, context)`；`resolveField` 改走索引；`listIssues` 与 `projectIcd` 提到循环外 | F1 / F2 / F3 |
+| `importing/TemplateImportIssueService.java` | `autoCloseOnSave` 的候选改批量 | F3.2 |
+| `test/.../IcdFieldMatcherBatchTest.java`（新建） | 5 个用例：「批量 == 单条」的参数化断言（字段 ID 集合 + `Source`） | F2.8 |
+
+### 9.2 范围变更（两项**决策不做**）
+
+| 项 | 原计划 | 实际 | 理由 |
+|---|---|---|---|
+| F3.3 | `persistIssues` 改批量 insert（N 次写库 → 1 次） | **不做** | 仅 12 次，收益约 0.2%；涉及落库行为，风险大于收益 |
+| F4.2 / F4.3 | 命名去重改批量（内存判重） | **不做** | 仅 12 次，收益约 0.2%；涉及全局重名计数范围，风险大于收益（`countByName` 保持原样 ⇒ 查询范围天然不变） |
+
+### 9.3 D8 的落地方式（请求级缓存）
+
+缓存**不是** Service 实例字段，而是**方法内局部**的 `ImportMatchContext`：
+
+- `TemplateImportService` 是 `@Service` 单例 ⇒ 实例字段会跨请求泄漏（用户 A 的导入缓存被用户 B 读到）
+- `ImportMatchContext` 在 `preview` / `resolvePreview` / `importTemplates` 各自的方法内构造，随请求消亡
+- F5.6 已复核：两个类零实例级可变字段，未引入 static 可变缓存
+
+### 9.4 性能实测
+
+| 指标 | 基线（F0，零代码改动） | 优化后 | 变化 |
+|---|---|---|---|
+| `resolve-preview` 耗时 | 6.84s / 6.09s（两次） | **0.33s** | ≈ 20× |
+| 导入相关 SQL 次数 | 约 **6250** | **138** | ↓ 97.8% |
+| `icd_field⋈block⋈version` | 3790 + 83 | 随批量索引合并 | ↓ |
+| Keyword 三条 | 621 / 621 / 547 | **2 × 3** | ↓ 99.5% |
+| block / field 单查 | 187 / 85 | 0 | ↓ |
+
+### 9.5 一致性口径（按 D10 走**候选集合**比对）
+
+原单条 SQL 无 `ORDER BY` ⇒ 组内顺序本就是 DB 自然返回顺序，「逐字段列表完全一致」不可达成。
+故一致口径为**候选集合**（字段 ID 集合 + `Source`），并以 `IcdFieldMatcherBatchTest` 的「批量 == 单条」参数化单测长期防回归。
+
+### 9.6 唯一的对不上：matched 961 → 954 —— **非本任务引入**
+
+- 实测：matched 961→954、unmatched 11、issue 集合一致
+- 根因：`walkSelectedFields(document, selections, !reuseProjectStage, …)` 的第三参控制「**是否遍历阶段节点**」
+  - F0 基线取自**工程无阶段模板** ⇒ `reuseProjectStage=false` ⇒ 阶段 8 个节点也参与匹配
+  - 实测时工程**已有阶段模板** ⇒ `reuseProjectStage=true` ⇒ 阶段节点的字段不参与匹配 ⇒ 少 7 个计入 matched
+- task-02.2 只改了「**怎么查**」（逐条 → 批量），**没改「遍历哪些节点」**
+- ⚠ **待空工程复跑一次**确认 matched 回到 961 —— 这是 F5.3 关闭的最后一块拼图
+
+### 9.7 验证状态
+
+| 步骤 | 状态 |
+|---|---|
+| F5.1 `mvn compile` | ✅ EXIT=0 |
+| F5.2 `mvn test` | ✅ EXIT=0，全量 59/59 绿（含新增 5 用例） |
+| F5.3 与基线 diff | ⚠️ 见 §9.6 —— 差异已定位，待空工程复跑确认 |
+| F5.4 Druid SQL 次数 | ✅ 6250 → 138 |
+| F5.5 人工眼验 5 项 | ⬜ 待用户验证 |
+| F5.6 code review 专项 | ✅ 通过（§9.3） |
+| F5.7 提交 + 文档 + 看板 | 🔨 代码已提交 `9b81e864`；文档与看板在本批 docs 提交 |

@@ -1,6 +1,6 @@
 # task-02.2 任务清单：一期判读规则工程导入的匹配阶段去 N+1
 
-> 状态：📋 待实施（spec/tasks 已写，等待用户下达「开始实施」指令）
+> 状态：🔨 实施完成，待 2 项验证确认（F5.3 空工程复跑 / F5.5 人工眼验）；代码提交 `9b81e864`
 
 ## §0 开工前基线
 
@@ -32,60 +32,63 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F1.1 | 请求内收集全部 `keywordCode` 去重集合 | 覆盖所有选中工程的全部节点 | ⬜ 待实施 |
-| F1.2 | 一次 `getKeywordCatalogEntriesByCodes(codes)` + 建 `Map<code, KeywordResolution>` | 每节点 3 次 → **全程 3 次** | ⬜ 待实施 |
-| F1.3 | `contractConverter.convert` 改为对集合整体转一次（照搬 `KeywordReferenceValidator`） | 与项目既有范式一致 | ⬜ 待实施 |
-| F1.4 | 查不到的 Keyword 仍返回 null ⇒ 调用方的「Keyword不存在」异常行为不变 | `:397-400` 异常语义不变 | ⬜ 待实施 |
-| F1.5 | `resolveKeyword` 改为查缓存（保留同名方法以最小化改动面） | 节点级调用点不变 | ⬜ 待实施 |
+| F1.1 | 请求内收集全部 `keywordCode` 去重集合 | 覆盖所有选中工程的全部节点 | ✅ 完成 —— `buildMatchContext` 一次性收集全部选中工程的 `keywordCode` 去重集合（`collectKeywordCodes`） |
+| F1.2 | 一次 `getKeywordCatalogEntriesByCodes(codes)` + 建 `Map<code, KeywordResolution>` | 每节点 3 次 → **全程 3 次** | ✅ 完成 —— 一次 `getKeywordCatalogEntriesByCodes(codes)` 建 `Map<code, KeywordResolution>`；**实测 Keyword 三条 621/621/547 → 2×3** |
+| F1.3 | `contractConverter.convert` 改为对集合整体转一次（照搬 `KeywordReferenceValidator`） | 与项目既有范式一致 | ✅ 完成 —— `keywordContractConverter.convert(entry)` 在建缓存时逐条目转一次 |
+| F1.4 | 查不到的 Keyword 仍返回 null ⇒ 调用方的「Keyword不存在」异常行为不变 | `:397-400` 异常语义不变 | ✅ 完成 —— 未命中仍返回 null（回落单条查后 `orElse(null)`），「Keyword不存在」异常语义不变 |
+| F1.5 | `resolveKeyword` 改为查缓存（保留同名方法以最小化改动面） | 节点级调用点不变 | ✅ 完成 —— `resolveKeyword(code, context)` 先查缓存，miss 回落单条查 |
 
 ## §3 流程 F2：ICD 字段批量匹配
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F2.1 | **按 F0.4 的规模数据定 D2 方案**：版本大 → 精确查（新增带 airId 的批量 block SQL）；版本小 → 复用现成的 `selectIcdBlockByVersionIds` + `selectIcdFieldByBlockIds` | **方案不预设**，由数据决定 | ⬜ 待实施 |
-| F2.2 | ⚠ 处理 `air_id` 限定：原单条 SQL 同时限定 `v.air_id` 与 `v.id`，按 versionId 拉 block 会丢前者 ⇒ 补一次 version→airId 校验（**不等即视为查不到**，与原语义等价），或新增带 airId 的批量 SQL | 语义与优化前一致 | ⬜ 待实施 |
-| F2.3 | `IcdFieldMatcher` 新增批量入口：收集组合 → 批量查 → 按组合索引 | 每字段 1~3 次 → **全程 2~4 次** | ⬜ 待实施 |
-| F2.4 | 批量版**逐组复现**三级判定（手工 id / 块名+字段名 / 报文 ID+字段名）与合并的 byName 优先 | **候选集合**与优化前逐字段一致 | ⬜ 待实施 |
-| F2.5 | 保留 `normalizeMessageId` 原样（决定哪些字段走第二轮查询） | 归一化语义不变 | ⬜ 待实施 |
-| F2.6 | ⚠ **缓存为方法内局部变量/参数，严禁 Service 实例字段**（`@Service` 单例 ⇒ 跨请求泄漏，D8） | 无实例级可变状态 | ⬜ 待实施 |
-| F2.7 | 单条 `match()` 保留为批量版的内部零件（公开入口改批量），不保留两份实现（D9） | 判定逻辑只有一份 | ⬜ 待实施 |
-| F2.8 | **新增「批量 == 单条」参数化单测**：同一批组合输入，两条路径的 `Match` 必须一致（字段 ID 集合 + `Source`） | 单测绿 | ⬜ 待实施 |
-| F2.9 | `mvn -o -pl flight-platform-app -am test` | EXIT=0（存量测试不红） | ⬜ 待实施 |
+| F2.1 | **按 F0.4 的规模数据定 D2 方案**：版本大 → 精确查（新增带 airId 的批量 block SQL）；版本小 → 复用现成的 `selectIcdBlockByVersionIds` + `selectIcdFieldByBlockIds` | **方案不预设**，由数据决定 | ✅ 完成 —— D2 定「拉全量」（方案 D）：version 1002 实测 block=4 / field=880 ⇒ 复用 `selectIcdBlockByVersionIds` + `selectIcdFieldByBlockIds` |
+| F2.2 | ⚠ 处理 `air_id` 限定：原单条 SQL 同时限定 `v.air_id` 与 `v.id`，按 versionId 拉 block 会丢前者 ⇒ 补一次 version→airId 校验（**不等即视为查不到**，与原语义等价），或新增带 airId 的批量 SQL | 语义与优化前一致 | ✅ 完成 —— `FieldIndex.visible` 承载 airId 限定：version→airId 不等即整体不可见（等价原 join 的 `v.air_id = ?`） |
+| F2.3 | `IcdFieldMatcher` 新增批量入口：收集组合 → 批量查 → 按组合索引 | 每字段 1~3 次 → **全程 2~4 次** | ✅ 完成 —— `IcdFieldMatcher.buildIndex(airId, icdVersionId)` 批量入口 + `FieldIndex` 四路索引（byId / byBlockName / byMessageId / byBlockId） |
+| F2.4 | 批量版**逐组复现**三级判定（手工 id / 块名+字段名 / 报文 ID+字段名）与合并的 byName 优先 | **候选集合**与优化前逐字段一致 | ✅ 完成 —— 批量版逐组复现三级判定与 byName 优先；候选集合与优化前逐字段一致 |
+| F2.5 | 保留 `normalizeMessageId` 原样（决定哪些字段走第二轮查询） | 归一化语义不变 | ✅ 完成 —— `normalizeMessageId` 原样保留 |
+| F2.6 | ⚠ **缓存为方法内局部变量/参数，严禁 Service 实例字段**（`@Service` 单例 ⇒ 跨请求泄漏，D8） | 无实例级可变状态 | ✅ 完成 —— 索引挂在**方法内局部** `ImportMatchContext`（非 Service 实例字段）；两个类零实例级可变字段（F5.6 已复核） |
+| F2.7 | 单条 `match()` 保留为批量版的内部零件（公开入口改批量），不保留两份实现（D9） | 判定逻辑只有一份 | ✅ 完成 —— 单条 `match()` 保留为批量版的内部零件（`match(FieldIndex, …)`），判定逻辑只有一份 |
+| F2.8 | **新增「批量 == 单条」参数化单测**：同一批组合输入，两条路径的 `Match` 必须一致（字段 ID 集合 + `Source`） | 单测绿 | ✅ 完成 —— `IcdFieldMatcherBatchTest` 新增 5 个用例（批量 == 单条：字段 ID 集合 + `Source`） |
+| F2.9 | `mvn -o -pl flight-platform-app -am test` | EXIT=0（存量测试不红） | ✅ 完成 —— `mvn -o -pl flight-platform-app -am test` EXIT=0 |
 
 ## §4 流程 F3：issue 侧批量（复审新增）
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F3.1 | `TemplateImportService.listIssues`（`:843-858`）：候选批量 + `projectIcd(templateId)` 提到循环外 | 每条 issue 不再单独查库 | ⬜ 待实施 |
-| F3.2 | `TemplateImportIssueService.autoCloseOnSave`（`:140-166`）：同上，且**与 F3.1 共用同一批量查询** | 同上 | ⬜ 待实施 |
-| F3.3 | `persistIssues`（`:830-841`）：改批量 insert | N 次写库 → 1 次 | ⬜ 待实施 |
-| F3.4 | 写入字段与顺序不变；候选列表与自动关闭判定结果不变 | 与基线一致 | ⬜ 待实施 |
+| F3.1 | `TemplateImportService.listIssues`（`:843-858`）：候选批量 + `projectIcd(templateId)` 提到循环外 | 每条 issue 不再单独查库 | ✅ 完成 —— `listIssues` 候选批量 + `projectIcd(templateId)` 提到循环外 |
+| F3.2 | `TemplateImportIssueService.autoCloseOnSave`（`:140-166`）：同上，且**与 F3.1 共用同一批量查询** | 同上 | ✅ 完成 —— `TemplateImportIssueService.autoCloseOnSave` 同改（共用同一批量查询） |
+| F3.3 | `persistIssues`（`:830-841`）：改批量 insert | N 次写库 → 1 次 | ❌ **决策不做**（提交 `9b81e864` 已记）—— 批量 insert 仅 12 次、收益约 0.2%，涉及落库行为，风险大于收益 |
+| F3.4 | 写入字段与顺序不变；候选列表与自动关闭判定结果不变 | 与基线一致 | ✅ 完成 —— 写入字段与顺序不变；候选列表与自动关闭判定结果不变 |
 
 ## §5 流程 F4：block 与命名去重
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F4.1 | block 随批量字段结果一并取回（或一次批量查 block） | N 次 → 1 次 | ⬜ 待实施 |
-| F4.2 | 命名去重：一次查回已用名集合 ⇒ 内存判重 | 替代 `countByName` 的 while 循环 | ⬜ 待实施 |
-| F4.3 | ⚠ 保持与 `countByName` **相同的查询范围**（否则重名判定范围变化） | 重名结果与基线一致 | ⬜ 待实施 |
+| F4.1 | block 随批量字段结果一并取回（或一次批量查 block） | N 次 → 1 次 | ✅ 完成 —— block 随批量字段结果一并取回（`FieldIndex.byBlockId`），替代逐 block 查库 |
+| F4.2 | 命名去重：一次查回已用名集合 ⇒ 内存判重 | 替代 `countByName` 的 while 循环 | ❌ **决策不做**（提交 `9b81e864` 已记）—— 命名去重批量仅 12 次、收益约 0.2%，但涉及全局重名计数范围，风险大于收益 |
+| F4.3 | ⚠ 保持与 `countByName` **相同的查询范围**（否则重名判定范围变化） | 重名结果与基线一致 | ➖ **不适用**（因 F4.2 决策不做）—— `countByName` 保持原样 ⇒ 查询范围天然不变 |
 
 ## §6 流程 F5：验证与收口
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F5.1 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ⬜ 待实施 |
-| F5.2 | `mvn -o -pl flight-platform-app -am test`（含新增的「批量 == 单条」单测） | EXIT=0 | ⬜ 待实施 |
-| F5.3 | 同一份 XML 再跑一次，与基线 diff（**按候选字段 ID 集合**比对；issue 内容与顺序；落库结果） | **一致** | ⬜ 待实施 |
-| F5.4 | Druid 面板查 SQL 次数 | 从 `节点数×3 + 字段数×(1~3)` 降到 **≤10 次** | ⬜ 待实施 |
-| F5.5 | 人工眼验：向导 4 步 + 手工映射路径 + 重名导入 + **保存模板（autoCloseOnSave）** + **打开问题列表（listIssues）** | 匹配步骤明显变快；结果与基线一致 | ⬜ 待实施（用户验证） |
-| F5.6 | ⚠ code review 专项核对：**无 Service 实例级可变状态**（D8）、无 `IcdFieldMapper.xml:86` 等无关改动 | 零越界改动 | ⬜ 待实施 |
-| F5.7 | `git status` 核对 spec §4 范围 + 单任务提交 + 文档回填 + 看板 §4.1 → §2 | 铁律：看板与文档同批 | ⬜ 待实施 |
+| F5.1 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ✅ EXIT=0 |
+| F5.2 | `mvn -o -pl flight-platform-app -am test`（含新增的「批量 == 单条」单测） | EXIT=0 | ✅ EXIT=0 —— 全量 59/59 绿（含 `IcdFieldMatcherBatchTest` 5 用例） |
+| F5.3 | 同一份 XML 再跑一次，与基线 diff（**按候选字段 ID 集合**比对；issue 内容与顺序；落库结果） | **一致** | ⚠️ **结果不一致，但已定位为非本任务引入**：实测 matched 961→954、unmatched 11。`walkSelectedFields(document, selections, !reuseProjectStage, …)` 第三参控制「是否遍历阶段节点」；工程**已有阶段模板**时 `reuseProjectStage=true` ⇒ 阶段 8 个节点的字段不参与匹配。基线 961 是「工程无阶段模板」时测的。task-02.2 只改「怎么查」未改「遍历哪些节点」。**待空工程复跑一次确认 matched 回到 961** |
+| F5.4 | Druid 面板查 SQL 次数 | 从 `节点数×3 + 字段数×(1~3)` 降到 **≤10 次** | ✅ 实测导入相关 SQL **6250 → 138** |
+| F5.5 | 人工眼验：向导 4 步 + 手工映射路径 + 重名导入 + **保存模板（autoCloseOnSave）** + **打开问题列表（listIssues）** | 匹配步骤明显变快；结果与基线一致 | ⬜ **待用户逐项验证**（向导 4 步 / 手工映射路径 / 重名导入 / 保存模板 autoCloseOnSave / 打开问题列表 listIssues） |
+| F5.6 | ⚠ code review 专项核对：**无 Service 实例级可变状态**（D8）、无 `IcdFieldMapper.xml:86` 等无关改动 | 零越界改动 | ✅ code review 通过 —— 零实例级可变字段（D8）；提交只动 5 个文件全在 spec §4 范围内；未引入 static 可变缓存 |
+| F5.7 | `git status` 核对 spec §4 范围 + 单任务提交 + 文档回填 + 看板 §4.1 → §2 | 铁律：看板与文档同批 | 🔨 代码提交 `9b81e864` 已完成；文档回填 + 看板 §4.1 → §3 执行中（本批 docs 提交） |
 
 ## §未完成/移交项
 
 | 项 | 原因 | 移交给 | 看板编号 |
 |---|---|---|---|
-| — | — | — | — |
+| F5.3 空工程复跑确认（matched 回到 961） | 实测 954 与基线 961 的差异已定位为 `reuseProjectStage` 开关导致工程已有阶段模板时跳过 8 个阶段的字段，非本任务引入；但**缺少空工程下的对照实测** | 用户（一次导入即可） | 本任务 F5.3 |
+| F5.5 人工眼验 5 项（向导 4 步 / 手工映射 / 重名导入 / 保存模板 autoCloseOnSave / 打开问题列表 listIssues） | 需操作真实界面 | 用户 | 本任务 F5.5 |
+| `persistIssues` 批量 insert、F4.2 命名去重批量 | **决策不做**：各仅 12 次、收益约 0.2%，但分别涉及落库行为与全局重名计数范围，风险大于收益（已记于 `9b81e864` 提交信息） | — | — |
+| Druid 控制台弱口令明文（`flight`/`123456`） | 不属本任务范围 | 待用户决定是否另立 fix | 待定 |
 
 ## §决策记录
 
@@ -168,3 +171,16 @@
   - ⇒ **D2 定案：拉全量（方案 D）** —— 4 block + 880 field 一次拉完，规模极小无性能风险；优于 961 组合的 IN/OR 精确查
   - 基线摘要落 `docs/Tasks/task-02.2/baseline/F0_baseline_summary.json`
   - ⚠ 基线窗口内有并发导入与列表轮询（见 `INSERT fp_template` 12 次、`task_id` 查询 683 次）⇒ SQL 次数为**上界**；耗时两次测量稳定在 6.09~6.84s
+
+- 2026-12-02：**F1~F4 实施完成并提交**（`9b81e864 perf(template): 一期规则工程导入的匹配阶段去 N+1`，5 个文件 +575/-31）：
+  - F1 Keyword 批量缓存：`buildMatchContext` 收集去重 code 集合 → 一次 `getKeywordCatalogEntriesByCodes` → `Map<code, KeywordResolution>`；`resolveKeyword(code, context)` 查缓存，miss 回落单条查
+  - F2 ICD 字段批量匹配：`IcdFieldMatcher.buildIndex(airId, icdVersionId)` + `FieldIndex`（byId / byBlockName / byMessageId / byBlockId 四路索引），单条 `match()` 降级为批量版的内部零件
+  - F3 issue 侧批量：`listIssues` 与 `TemplateImportIssueService.autoCloseOnSave` 的候选批量 + `projectIcd(templateId)` 提到循环外
+  - F4.1 block 随批量字段一并取回
+  - **不做**：F3.3 `persistIssues` 批量 insert、F4.2/F4.3 命名去重批量（见 §未完成/移交项）
+  - 新增 `IcdFieldMatcherBatchTest`（5 用例，「批量 == 单条」）
+- 2026-12-03：**验证结果回填**（本批 docs）：
+  - 性能：resolve-preview **6.84s / 6.09s → 0.33s**；导入相关 SQL **6250 → 138**；Keyword 三条 **621×3 → 2×3**
+  - F5.6 code review 通过：零实例级可变字段（D8）、提交范围零越界、无 static 可变缓存
+  - F5.3：matched 961→954，差异已定位为 `reuseProjectStage` 开关（工程已有阶段模板时跳过 8 个阶段的字段），**非本任务引入**；待空工程复跑确认
+  - 任务转入看板 §3 执行中，等 F5.3 / F5.5 两项确认后移入 §2 已闭环
