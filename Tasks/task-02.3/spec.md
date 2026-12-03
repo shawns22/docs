@@ -306,3 +306,13 @@ D6 原定「组件内部 ref 持有 collapsed/minimized/closed/height，父级�
 - 属性标签文字改为**节点名**（`tab.row?.name`，兜底「属性」），同名标签问题消除
 - 移除 `TemplateLogicProperties` 引用与 `nodeClass`/`label` 兜底补丁
 - 验证：lint 0 problems、build EXIT=0（39.97s）、前端提交 `9641e95`（+10/−13）
+
+### 9.11 第 6 轮眼验反馈改版（d63dd36）：标题栏移除 + 公用属性视图（覆盖 9.10 的多标签模型）
+
+用户两项截图反馈拍板（D17）：
+
+1. **结果标题栏（图1）整条移除**——标题「规则判读结果」/副标/「全部规则·异常检测项」筛选组/「查看报告」「刷新」按钮**全部下线**（刷新靠 1 秒轮询自动更新，报告从任务管理列表进入，异常筛选功能不再可用）；表格直绑 `stageVisibleRuleRows`，`resultFilter`/`abnormalRuleRows`/`visibleRuleRows`/`refreshing`/`canPreviewReport` 系/openReportPreview 与全套孤儿样式（panel-title/section-heading 系，模板零引用）删除。
+2. **标签与副标间空白去掉**——`properties-header-side` 的 `margin-left: auto` 改 `12px`，紧跟标签排列。
+3. **属性视图公用单视图**——标签条固定两标签：**「飞行阶段」（X 关闭，恢复按钮移至标签条右侧）+「属性」（无 X，公用）**；点击结果树节点 = `selectedRuleRow` 更新 + 自动切到属性标签，内容随之切换，不再新开标签；`propertyTabs` 多标签机制删除；未选节点时空态提示；下区 Pane 恒渲染（size 22 / min 10 / max 80）。
+
+验证：lint 0 problems、build EXIT=0（45.52s）、前端提交 `d63dd36`（+94/−385）。

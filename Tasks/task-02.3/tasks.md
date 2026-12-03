@@ -1,6 +1,6 @@
 # task-02.3 任务清单：判读详情页改造（去任务概览 + 飞行阶段底部面板）
 
-> 状态：**🚧 实施完成，待用户眼验（第 5 轮改版）**（lint/build 全绿，前端仓已提交 9b98829 + f7e2138 + ceeec93 + f3fc0d1 + 9641e95；眼验清单见 §5）
+> 状态：**🚧 实施完成，待用户眼验（第 6 轮改版）**（lint/build 全绿，前端仓已提交 9b98829 + f7e2138 + ceeec93 + f3fc0d1 + 9641e95 + d63dd36；眼验清单见 §5）
 > 范围：**纯前端**（判读详情页 + 新增 1 个组件），后端零改动。
 
 ## §0 流程进度总览
@@ -111,6 +111,17 @@
 | D14 | 第 3 轮眼验反馈：返回按钮 | 左树标题栏恢复**精简版**：只保留「返回列表」按钮，不显示「判读工程」大标题 | 用户拍板 |
 | D15 | 第 4 轮眼验反馈：照搬方式 | 「还是不行，先完全把规则模板搬照过来，再以这个基础改造」——**逐行照搬** TemplateLogicWorkspace 的属性视图实现（外壳/标签条/CSS 变量/:deep 主题），不再手写近似复刻；内容组件改用 **TemplateLogicProperties**（editable=false 只读） | 用户拍板（2026-12-03） |
 | D16 | 第 5 轮眼验反馈：内容组件回正 | 用户截图三张质疑「这对吗？？？？？」——图1 属性面板窄条残缺（TemplateLogicProperties 期望模板树行，判读行只有 definition 快照，缺字段表单骨架渲染成残缺布局）；图2 一排同名「属性」标签无法区分。修正：**外壳保留照搬，内容换回 TaskResultProperties**（判读属性只读组件，其类名 box-header/variable-table 等与照搬的 :deep 主题天然重合，观感一致）；标签文字改**节点名** | 用户拍板 |
+| D17 | 第 6 轮眼验反馈：标题栏移除 + 公用属性视图 | ①图1（结果标题栏：标题/副标/筛选组/查看报告/刷新）**整条移除，功能全部下线**（刷新靠轮询、报告从任务管理列表进、异常筛选不再可用）；②图2 标签与右侧副标间大段空白去掉（margin-left:auto → 紧跟排列）；③**属性视图公用单视图**：点击不同节点自动切换内容，不新开标签 | 用户拍板（2026-12-03） |
+
+## §12 第 6 轮眼验反馈改版（d63dd36）
+
+- [x] R1 结果标题栏整条移除：panel-title/筛选组（resultFilter/abnormalRuleRows/visibleRuleRows/selectResultFilter）/查看报告（canPreviewReport 系/openReportPreview/openReport import）/刷新按钮（refreshing/showSuccess 参数）全部下线，表格直绑 `stageVisibleRuleRows`
+- [x] R2 下区标签条改两固定标签：「飞行阶段」（X 关闭，恢复按钮移到标签条右侧 header-side）+「属性」（无 X，公用）；下区恒显示（Pane 恒渲染，size 22 / min 10 / max 80）
+- [x] R3 公用属性视图：`propertyTabs` 多标签机制删除；点击结果树节点 = `selectedRuleRow` 更新 + 自动切到属性标签；未选节点显示「点击结果树节点查看属性」空态
+- [x] R4 去间隙：`.properties-header-side` margin-left auto → 12px（副标/恢复按钮紧跟标签）
+- [x] R5 孤儿样式清理：panel-title/section-heading/section-title 全套（模板零引用）+ result-filters 系 + report/refresh 按钮样式 + @media 引用；isAbnormalJudgment import 移除
+- [x] R6 lint 0 problems + build EXIT=0（45.52s）
+- [x] R7 前端提交 **d63dd36**（1 file changed, +94/−385）+ 本文档回填
 
 ## §11 第 5 轮眼验反馈修正（9641e95）
 
