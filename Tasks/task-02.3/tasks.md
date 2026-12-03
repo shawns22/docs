@@ -1,0 +1,105 @@
+# task-02.3 任务清单：判读详情页改造（去任务概览 + 飞行阶段底部面板）
+
+> 状态：**🚧 实施完成，待用户眼验**（lint/build 全绿，前端仓已提交 9b98829；眼验清单见 §5）
+> 范围：**纯前端**（判读详情页 + 新增 1 个组件），后端零改动。
+
+## §0 流程进度总览
+
+| 流程 | 名称 | 状态 | 验收判据 |
+|---|---|---|---|
+| F1 | 清理任务概览 | ✅ 完成 | 页面无「任务概览」；相关死代码清理干净；lint 无 unused |
+| F2 | 阶段底部面板 | ✅ 完成 | 四件套（拖拽调高/收缩/最小化/关闭）全部可用 |
+| F3 | 页面接入 | ✅ 完成 | 结果区 + 底部面板上下排布；阶段筛选行为不变 |
+| F4 | 验证与收口 | ✅ 完成（眼验待用户） | lint/build EXIT=0、眼验通过、双仓提交、文档回填 |
+
+## §1 F1 清理任务概览
+
+- [x] F1.1 删除 `.overview-panel` 整段模板（`TaskFileDetailPage.vue` L633-685）
+      → 期望：页面不再出现「任务概览」卡片与收起/展开按钮
+- [x] F1.2 删除状态 `overviewExpanded`（L43）
+      → 期望：无残留引用
+- [x] F1.3 删除只服务图1 的计算属性 `rangeText`（L126-130）、`templateText`（L131-135）
+      → 期望：无其他使用方（用 Grep 逐个确认）
+- [x] F1.4 删除 `detailMeta`（L35）及其两处赋值（loadPage 内）
+      → 期望：移除后该 ref 不再只写不读
+- [x] F1.5 清理 import：`parseTime`；核对 `display` / `formatOffset` / `durationText` 的其他使用方
+      → 期望：eslint `no-unused-vars` 零命中
+- [x] F1.6 清理样式：`.overview-*` 全系 + `.summary-panel`/`.summary-section`（含 @media 块内引用）
+      → 期望：无孤儿样式残留
+- [x] F1.7 `templateRevision` prop 保留声明（父组件 `TaskProjectDetailPage.vue` 仍传值，删声明会 fallthrough 到根 div），加注释说明
+
+## §2 F2 阶段底部面板
+
+- [x] F2.1 新建 `src/renderer/src/pages/task/components/TaskStagePanel.vue`
+      → 期望：`<script setup>` + 纯 JS，PascalCase 文件名，与 `pages/task/components/` 同风格
+- [x] F2.2 标题栏结构：标题「飞行阶段」+ 副标「点击阶段筛选规则结果」+ `em` 已筛选标 + 「清除筛选」按钮 + 右侧三按钮
+      → 期望：与参照实现 `TemplateLogicWorkspace` 的属性视图同构（标题栏 + 内容区 + `PropertiesCloseButton`）
+- [x] F2.3 内容区：`.timeline` + `.stage-track` + `.stage-segment`，沿用百分比定位与 `getStageColor` 配色
+      → 期望：色带样式与改造前一致（阶段配色唯一来源 `stageColor.js` 不改）
+- [x] F2.4 **拖拽调高**：上边缘 8px 热区，`pointerdown/move/up`，clamp `[120px, 60vh]`，拖拽期 `user-select:none` + preventDefault
+      → 期望：拖拽实时生效且有上下限
+- [x] F2.5 **收缩**：`collapsed` 切换，内容区隐藏、标题栏保留（最小化态下点收缩 = 还原展开）
+- [x] F2.6 **最小化**：`minimized` 切换，收成 30px 细窄条（横线图标 + 标题；复用 `assets/common/最小化.svg`，此前零引用）
+- [x] F2.7 **关闭**：emit `close`，由父级 `v-if` 移除面板
+- [x] F2.8 关闭按钮复用 `PropertiesCloseButton`（共用组件，不改它）
+      → 期望：与全项目 Properties 的关闭按钮视觉一致
+- [x] F2.9 组件 `.stage-panel` 加 `flex-shrink: 0`（父页面 `.detail-content` 为纵向 flex，面板高度自持不被压缩）
+
+## §3 F3 页面接入
+
+> 实施差异：F3.1 由 spec 原案的「嵌套 Splitpanes」改为 **flex + 固定像素高度**（`.detail-content` 纵向 flex：结果区 `flex:1` + 面板固定高度 `flex-shrink:0`）。原因：面板高度由拖拽像素值直接控制，与 Splitpanes 的百分比控制语义互相打架；spec §9.2 已记录。
+
+- [x] F3.1 外层上下排布：flex 方案（见上）
+      → 期望：结果区占满剩余空间，面板固定高度
+- [x] F3.2 新增状态 `stagePanelClosed` / `stagePanelHeight`(180) / `stagePanelCollapsed` / `stagePanelMinimized`（全部父级持有）
+      → 期望：默认 `false` / `180px` / `false` / `false`
+- [x] F3.3 阶段筛选接回：`selectStage(stageId)`（null = 清除筛选）复用现有逻辑，`stageVisibleRuleRows` / `filterTree` 一行不改
+      → 期望：`stageVisibleRuleRows` / `filterTree` 不动
+- [x] F3.4 结果区标题栏加「飞行阶段」恢复按钮（`stagePanelClosed` 门控显示，TrendCharts 图标；已确认存在于 `@element-plus/icons-vue`）
+      → 期望：关闭后可重新打开
+- [x] F3.5 页面接 `stagePanelSegments` computed 桥接（`stageTimeline` + `formatOffset`/`durationText`/`segmentStyle` → 组件所需扁平形状）
+- [x] F3.6 `.detail-content.inspector-open` 撑高补偿：评估后**保留写死高度**（与新布局兼容，spec §9.3 记录取舍），仅更新注释
+- [x] F3.7 清理页面级旧版飞行阶段样式残留 6 处（`.stage-panel`×4 / `.flight-stage-header span` @media / 合并选择器），避免与组件 scoped 样式冲突
+
+## §4 F4 验证与收口
+
+- [x] F4.1 `npm run lint` → 实测：全仓 776 problems（4 errors, 772 warnings）与基线一致；两文件单独 lint **0 errors**（仅剩 2 个存量 prettier warning，均在未改动行 L595/L788）
+- [x] F4.2 `npm run build` → 实测：EXIT=0（23.33s）
+- [x] F4.3 输出人工眼验清单（§5 的 12 项）交用户逐条核验
+- [x] F4.4 前端仓单独一次提交（**9b98829**，2 files changed, +513/−597）+ docs 仓回填（spec §9 / tasks 勾选 / 看板状态）
+
+## §5 眼验清单（交用户逐条核验）
+
+1. 判读详情页不再出现「任务概览」卡片，无「收起/展开」按钮
+2. 页面自上而下：头部 → 规则判读结果工作台 → 飞行阶段底部面板
+3. 底部面板默认展开，显示完整阶段色带与「点击阶段筛选规则结果」副标
+4. 拖拽面板上边缘：高度实时变化，且有上下限
+5. 点「收缩」：内容区隐藏，标题栏保留（标题/副标/三按钮都在）
+6. 点「最小化」：面板收成细窄条，只剩图标 + 标题
+7. 点「关闭」：面板完全消失，结果区占满
+8. 关闭后点结果区标题栏的「飞行阶段」按钮：面板重新出现（默认展开态）
+9. 点色带某阶段：规则结果树只显示该阶段判读项；标题栏出现「已筛选」标与「清除筛选」按钮
+10. 点「清除筛选」：恢复全部规则；再次点同一阶段 = 取消筛选
+11. 双击规则行打开检查器：检查器最大化/关闭仍正常，与底部面板互不干扰
+12. 窄窗口（<1050px）下布局不溢出
+
+## §6 移交项
+
+| 项 | 说明 | 去向 |
+|---|---|---|
+| 面板状态不持久化 | 高度/展开态只活在本次运行，刷新回默认 | 已与用户确认口径（D5） |
+| 阶段面板尺寸记忆 | 若后续需要跨会话记忆，需新增 localStorage 键 | 后续任务 |
+| 图1 五项摘要信息 | 移除后判读详情页不再显示飞行记录/机型机号/规则模板/阶段模板/判读时间范围 | 用户拍板移除（D1） |
+
+## §7 决策记录
+
+| # | 决策 | 结论 | 来源 |
+|---|---|---|---|
+| D1 | 图1 去向 | 从判读详情页完全去掉 | 用户拍板 |
+| D2 | 图2 新视图形态 | 独立底部面板，与结果区上下排布 | 用户拍板 |
+| D3 | 交互集合与默认态 | 四件套全做、默认展开 | 用户拍板 |
+| D4 | 收缩 vs 最小化 | 收缩保留标题栏；最小化只留细窄条 | 实现侧 |
+| D5 | 高度是否记忆 | 不记忆，只活在本次运行 | 实现侧 |
+| D6 | 面板状态归属 | 组件内部持有，父级只管 `closed` | 实现侧 |
+| D7 | 面板状态归属实施修正 | **全部由父级持有**（`height`/`collapsed`/`minimized`/`closed` 四个 ref 都在页面，组件改为受控 props+emits）：拖拽调高需直接驱动外层 flex 布局，`closed` 也由父级 `v-if` 门控 | 实施修正（覆盖 D6 的「组件内部持有」） |
+| D8 | 布局方案 | flex + 固定像素高度（spec 原案嵌套 Splitpanes 否决），理由见 spec §9.2 | 实施修正 |
