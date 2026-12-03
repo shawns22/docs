@@ -292,3 +292,17 @@ D6 原定「组件内部 ref 持有 collapsed/minimized/closed/height，父级�
 - **结构照搬**：`Transition properties-panel` + `properties-tab-bar` 双层容器（V3 是单层 header+content）；标签机制函数名对齐原版（`activatePropertiesTab`/`closePropertiesTab`/`activePropertiesId`/`hasProperties`）
 - **保留的判读页辅助块**（原版没有、判读页特有）：标签条右侧 `properties-header-side`（副标/已筛选标/清除筛选）与 `.stage-clear-filter`
 - 验证：三文件 eslint 0 problems、build EXIT=0（33.74s）、前端提交 `f3fc0d1`（+424/−135）
+
+### 9.10 第 5 轮眼验反馈修正（9641e95）：内容组件回正（修正 9.9 的过度照搬）
+
+用户三张截图质疑「这对吗？？？？？」，两个问题均为 9.9 把内容组件也照搬所致：
+
+1. **属性面板窄条残缺**：`TemplateLogicProperties` 期望模板树行（变量引用、绘图配置、阶段选项等上下文字段），判读行只有 `definition` 快照——缺字段的表单骨架在判读数据下渲染成残缺布局（含不该出现的分组绘图配置表单）。
+2. **一排同名「属性」标签**：照搬了模板编辑器「所有标签同名」的行为，判读页节点多、连续点击后无法区分。
+
+修正（「以这个基础改造」的正确落点——外壳照搬保留，内容回归判读语义）：
+
+- 属性标签内容换回 **TaskResultProperties**（判读属性只读组件，`:definition` 传入）；其类名体系（`box-header`/`variables-body`/`variable-table`/`signal-name-row`/`section-arrow` 等）本就与照搬的 `:deep` 主题重合（该组件当初按模板属性类名改造），主题自动生效，观感与模板属性视图一致
+- 属性标签文字改为**节点名**（`tab.row?.name`，兜底「属性」），同名标签问题消除
+- 移除 `TemplateLogicProperties` 引用与 `nodeClass`/`label` 兜底补丁
+- 验证：lint 0 problems、build EXIT=0（39.97s）、前端提交 `9641e95`（+10/−13）

@@ -1,6 +1,6 @@
 # task-02.3 任务清单：判读详情页改造（去任务概览 + 飞行阶段底部面板）
 
-> 状态：**🚧 实施完成，待用户眼验（第 4 轮改版）**（lint/build 全绿，前端仓已提交 9b98829 + f7e2138 + ceeec93 + f3fc0d1；眼验清单见 §5）
+> 状态：**🚧 实施完成，待用户眼验（第 5 轮改版）**（lint/build 全绿，前端仓已提交 9b98829 + f7e2138 + ceeec93 + f3fc0d1 + 9641e95；眼验清单见 §5）
 > 范围：**纯前端**（判读详情页 + 新增 1 个组件），后端零改动。
 
 ## §0 流程进度总览
@@ -110,6 +110,15 @@
 | D13 | 第 3 轮眼验反馈：下区多标签 | **下区做成规则模板编辑器完全一致的多标签属性视图**：「飞行阶段」为固定标签（独立视图），点击结果树 rule/condition 节点新开「属性」标签（X 关闭）；原内嵌检查器整体移除 | 用户拍板（2026-12-03） |
 | D14 | 第 3 轮眼验反馈：返回按钮 | 左树标题栏恢复**精简版**：只保留「返回列表」按钮，不显示「判读工程」大标题 | 用户拍板 |
 | D15 | 第 4 轮眼验反馈：照搬方式 | 「还是不行，先完全把规则模板搬照过来，再以这个基础改造」——**逐行照搬** TemplateLogicWorkspace 的属性视图实现（外壳/标签条/CSS 变量/:deep 主题），不再手写近似复刻；内容组件改用 **TemplateLogicProperties**（editable=false 只读） | 用户拍板（2026-12-03） |
+| D16 | 第 5 轮眼验反馈：内容组件回正 | 用户截图三张质疑「这对吗？？？？？」——图1 属性面板窄条残缺（TemplateLogicProperties 期望模板树行，判读行只有 definition 快照，缺字段表单骨架渲染成残缺布局）；图2 一排同名「属性」标签无法区分。修正：**外壳保留照搬，内容换回 TaskResultProperties**（判读属性只读组件，其类名 box-header/variable-table 等与照搬的 :deep 主题天然重合，观感一致）；标签文字改**节点名** | 用户拍板 |
+
+## §11 第 5 轮眼验反馈修正（9641e95）
+
+- [x] R1 属性标签内容：TemplateLogicProperties → **TaskResultProperties**（`:definition="activePropertiesTab.row?.definition"`）；移除 TemplateLogicProperties 引用与 nodeClass/label 兜底补丁
+- [x] R2 属性标签文字：「属性」→ **节点名**（`tab.row?.name`，兜底「属性」）；飞行阶段标签不变
+- [x] R3 确认 TaskResultProperties 根元素 `.task-properties { height:100%; display:flex; overflow:auto }` 与新容器 `.properties-tabs-content`（flex:1/overflow:hidden）兼容
+- [x] R4 lint 0 problems + build EXIT=0（39.97s）
+- [x] R5 前端提交 **9641e95**（1 file changed, +10/−13）+ 本文档回填
 
 ## §10 第 4 轮眼验反馈改版（f3fc0d1）
 
