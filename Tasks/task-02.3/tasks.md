@@ -1,6 +1,6 @@
 # task-02.3 任务清单：判读详情页改造（去任务概览 + 飞行阶段底部面板）
 
-> 状态：**🚧 实施完成，待用户眼验**（lint/build 全绿，前端仓已提交 9b98829；眼验清单见 §5）
+> 状态：**🚧 实施完成，待用户眼验（第 2 轮改版）**（lint/build 全绿，前端仓已提交 9b98829 + f7e2138；眼验清单见 §5）
 > 范围：**纯前端**（判读详情页 + 新增 1 个组件），后端零改动。
 
 ## §0 流程进度总览
@@ -103,3 +103,18 @@
 | D6 | 面板状态归属 | 组件内部持有，父级只管 `closed` | 实现侧 |
 | D7 | 面板状态归属实施修正 | **全部由父级持有**（`height`/`collapsed`/`minimized`/`closed` 四个 ref 都在页面，组件改为受控 props+emits）：拖拽调高需直接驱动外层 flex 布局，`closed` 也由父级 `v-if` 门控 | 实施修正（覆盖 D6 的「组件内部持有」） |
 | D8 | 布局方案 | flex + 固定像素高度（spec 原案嵌套 Splitpanes 否决），理由见 spec §9.2 | 实施修正 |
+| D9 | 第 2 轮眼验反馈：界面形式 | **完全采用规则模板编辑器（TemplateLogicWorkspace）属性视图的形式**：外层 Splitpanes 上下分割 + splitter 拖拽调高 + 26px 标签条（图标+标题+X）。变量选择视图参照系否决（用户澄清「直接采用规则模板的界面」） | 用户拍板（2026-12-03） |
+| D10 | 第 2 轮眼验反馈：交互集合 | **完全同款**：去掉收缩/最小化按钮，只留 splitter 拖拽 + 标签 X 关闭（推翻第一版 D3/D4 的四件套） | 用户拍板 |
+| D11 | 第 2 轮眼验反馈：图3/图4 去除 | 图3（左树「判读工程」标题栏）+ 图4（详情页头部）移除；「查看报告/刷新」移入结果标题栏；返回列表由侧边栏「任务管理」承担 | 用户拍板 |
+| D12 | 第 2 轮眼验反馈：处置方式 | 第一版之后的全部工作区改动**先 git checkout 回退**，再按新方案重做（避免新旧方案混杂） | 用户拍板 |
+
+## §8 第 2 轮眼验反馈改版（f7e2138）
+
+- [x] R1 工作区改动全部回退（TaskFileDetailPage / TaskProjectDetailPage / TaskStagePanel 三个文件 checkout 到 9b98829；其他 AI 在途文件未触碰）
+- [x] R2 TaskStagePanel.vue 重写：属性视图同款（26px 标签条 + `properties2-colored.svg` 图标 + `PropertiesCloseButton`；内容区色带保留）；去 height/collapsed/minimized props
+- [x] R3 页面布局改外层 Splitpanes（`detail-split` horizontal：结果区 78 / 飞行阶段 22，min 10 / max 80），与 `logic-workspace-split` 同构；关闭面板 = 下 Pane 移除、上 Pane 100
+- [x] R4 图4 移除：页头整条删（statusMap/statusMeta/ArrowLeft/detailContentEl/scrollInspectorIntoView/inspector-open 补偿全套清理），「查看报告/刷新」移入结果标题栏（size=small，24px）
+- [x] R5 图3 移除：TaskProjectDetailPage 左树 header 删（back-button/header-divider/h1 样式清理；router 另有他用保留）
+- [x] R6 结果标题栏 26px 属性视图视觉语言（#c9d8e6 边框系），筛选组恢复 tab 下划线模式
+- [x] R7 lint 三文件 0 problems（--fix 后）+ build EXIT=0（41.16s）
+- [x] R8 前端提交 **f7e2138**（3 files changed, +345/−716）+ 本文档回填

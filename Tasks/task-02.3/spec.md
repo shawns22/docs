@@ -252,3 +252,22 @@ D6 原定「组件内部 ref 持有 collapsed/minimized/closed/height，父级�
 - **TrendCharts 图标**：已确认存在于 `@element-plus/icons-vue`（`dist/index.js` L5529 导出，main.js 全局注册生效）。
 - **提交**：前端仓 `9b98829`（2 files changed, +513/−597，只含本任务 2 个文件）。
 - **眼验**：12 项清单已交用户（tasks §5），结果待回填。
+
+### 9.7 第 2 轮眼验反馈改版（f7e2138，覆盖 §1.2 / §4.2 / §4.3 / §5）
+
+用户眼验后提出「还是不对，直接采用规则模板的界面就行了，飞行阶段是一个独立的视图，不依赖于规则模板」——参照系从变量选择视图（TemplateAddVariableDialog）**更正为规则模板编辑器（TemplateLogicWorkspace）的属性视图**，并拍板：交互完全同款（去收缩/最小化）、第一版之后的全部工作区改动先回退再重做。
+
+实施内容（与 `logic-workspace-split` 逐项同构）：
+
+| 要素 | 实施 |
+|---|---|
+| 布局 | 外层 `Splitpanes.detail-split`（horizontal）：上 Pane 结果区（`78`，min 30）+ 下 Pane 飞行阶段（`22`，min 10 / max 80）；关闭面板 = 下 Pane 移除、上 Pane `100` |
+| 调高 | splitter 拖拽（Splitpanes 原生），**废弃**第一版的上边缘 8px 热区 + 像素 clamp 方案 |
+| 标题栏 | 26px 标签条：`DpiIcon(properties2-colored.svg)` + 「飞行阶段」+ `PropertiesCloseButton`，配色对齐 `.property-tab.active`（`#e9f2fb` / `#185a91` / 边框 `#b9cee2`）；标签条右侧放副标 + 已筛选标 + 清除筛选 |
+| 交互 | 只留拖拽 + X 关闭；收缩/最小化按钮删除（推翻 D3/D4 四件套） |
+| 图4 | 页头整条移除（含 statusMap/statusMeta/detailContentEl/scrollInspectorIntoView/inspector-open 撑高补偿全套死代码）；「查看报告/刷新」移入结果标题栏（el-button size=small） |
+| 图3 | TaskProjectDetailPage 左树 header 移除；返回列表由侧边栏「任务管理」承担 |
+| 结果标题栏 | 26px、白底、下边框 `#c9d8e6`；筛选组恢复基础层 tab 下划线模式（视觉规范层的药丸覆盖删除） |
+| 检查器吸附 | `scrollInspectorIntoView` 体系随「页面滚动」模式一并移除（Splitpanes 管高度，无页面滚动） |
+
+验证：三文件 eslint 0 problems（--fix 修缩进）、build EXIT=0（41.16s）、前端提交 `f7e2138`（+345/−716）。

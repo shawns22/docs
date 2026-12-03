@@ -46,7 +46,7 @@
 | 任务号 | 标题 | 立项日期 | 过程稿 | 当前流程 | 最近提交 | 备注 |
 |---|---|---|---|---|---|---|
 | task-01.10 | 新任务管理视图详情按钮跳转执行情况（表格列「详情」→ TaskDetail，显示执行情况） | 中 | 用户需求 | docs/Tasks/task-01.10/ | | |
-| task-02.3 | 判读详情页改造：①移除「任务概览」卡片；②「飞行阶段」改为页面底部独立面板（参照规则编辑器属性视图），支持拖拽调高/收缩/最小化/关闭四件套，关闭后由结果区标题栏按钮恢复 | 2026-12-03 | docs/Tasks/task-02.3/ | F1~F4 完成，待用户眼验（12 项清单见 tasks §5） | 前端 9b98829 | 纯前端 2 文件（TaskFileDetailPage.vue + 新增 components/TaskStagePanel.vue）；布局取 flex+像素高度（spec 原案嵌套 Splitpanes 否决，§9.2）；D6 修正为四态全部父级持有；inspector-open 写死补偿保留（§9.3）；清理页面级旧版飞行阶段样式残留 6 处；lint 两文件 0 error / build EXIT=0 |
+| task-02.3 | 判读详情页改造：①移除「任务概览」卡片；②「飞行阶段」改为页面底部独立面板，界面完全采用规则模板编辑器属性视图形式（Splitpanes 下区 + 26px 标签条 + splitter 拖拽调高 + X 关闭）；③移除图3 左树标题栏与图4 页头，「查看报告/刷新」移入结果标题栏 | 2026-12-03 | docs/Tasks/task-02.3/ | 第 2 轮眼验改版完成，待用户眼验（清单见 tasks §5） | 前端 9b98829 + f7e2138 | 第 1 版 9b98829（自研卡片面板 + 四件套）眼验后推翻：参照系更正为规则模板属性视图（D9~D12），工作区改动全部回退后重做；去收缩/最小化，死代码 statusMap/detailContentEl/scrollInspectorIntoView/inspector-open 补偿全套清理；lint 三文件 0 problems / build EXIT=0 |
 
 ---
 
