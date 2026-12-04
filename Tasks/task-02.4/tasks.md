@@ -1,0 +1,218 @@
+# task-02.4 任务清单：数据列表「规则详情」配置化 + 执行按钮落地
+
+> 状态：🔨 **已立项**（D1~D10 + D2-a/D2-b/D6 复核全部拍板；**F2~F10 阻塞于 fix-36 收口**，见 §0）
+> 范围：前端为主（数据列表页 1 文件 + 新增 1 store）+ 后端 6 文件；**不新建后端表**。
+
+## §0 开工前基线
+
+- 看板 §4.1 新增 task-02.4 行，状态：立项（承接：前端 + 后端）
+- 编号说明：task-02.3 已闭环（docs `7fd24fa`），本任务取 **task-02.4**
+- 涉及文件：
+  - 前端 `src/renderer/src/pages/task/TaskFileManagementPage.vue`（入口 / 双模式 / 自动关联 / 可视化 / 执行 / 同步）
+  - 前端 `src/renderer/src/stores/ruleScopeStore.js`（**新建**：localStorage 持久化）
+  - 后端 `.../business/task/controller/response/TaskFileItem.java`（+`flightDataId`）
+  - 后端 `.../business/task/service/TaskFileQueryService.java`（回填 `flightDataId`）
+  - 后端 `.../business/task/mapper/`（批量反查 `fp_flight_data`）
+  - 后端 `.../business/task/submission/SubmissionRequest.java`（`ScopeType.TEMPLATE`）
+  - 后端 `.../business/task/submission/TaskSubmissionService.java`（TEMPLATE scope 展开）
+  - 后端 `.../business/task/submission/TaskSubmissionController.java`（权限放宽）
+- 禁区核对：Z1~Z7 **均不涉及**
+- **开工前置条件（fix-36）**：
+  **fix-36 必须先收口**。理由：fix-36 正在改 `TaskFileManagementPage.vue`（左栏改「机型→工程」两层树），
+  **工作区未提交**；本任务 T0~T4/T7/T9 **全部落在这一个文件**
+  ⇒ 按 01 标准 §13.4.1「同一文件被两个在途任务命中 ⇒ 不得并发开工」⇒ 串行处理。
+  - 解除判据：fix-36 的代码进入仓库（提交完成）
+  - ⚠ 实施前必须**重新读**该文件 —— fix-36 已大改左栏，本 spec §4 的行号会漂移
+  - ⚠ fix-36 的 B2 开放问题对本任务有影响（T3 依赖 `icd:view` 读机型编码）⇒ 按 fix-36 D3 口径**静默降级 + 空态提示**，不阻塞
+- 本次（立项）动作：写 analysis/spec/tasks + 看板行，**代码零改动**
+
+## §1 流程 F1：决策拍板（硬前置）
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F1.1 | D1 规则配置存哪儿 | 内存 / localStorage / 后端落库 | ✅ **B —— localStorage**（key=`dataId`） |
+| F1.2 | D2 规则详情语义 | —— | ✅ **用户重新定义**（查看/配置双模式、任何数据可查看、判读中只读、入库后自动关联、改完提示同步同机型） |
+| F1.3 | D2-a 自动关联到哪个工程 | A 第一个 / B 按 ICD 版本 / C 选一次并记住 / D 默认工程标记 | ✅ **C —— 不自动选定**（实测机型1 下 6 个工程，`(机型,ICD版本)` 仍不唯一） |
+| F1.4 | D2-b 判读中只读粒度 | A 全部只读 / B 开关可改 | ✅ **A —— 全部只读** |
+| F1.5 | D3 后端 scope 表达 | S1 `ScopeType.TEMPLATE` / S2 `templateIds` 字段 | ✅ **S1** |
+| F1.6 | D4 执行链路 | A 提交链路 / B 单模板执行 | ✅ **A** |
+| F1.7 | D5 生成报告开关 | A 用存的 / B 执行时再问 | ✅ **A** |
+| F1.8 | D6 同步到其他机型 | A 不做 / B 做 | ✅ **B —— 做，纯前端**（原拍 A 是在不知配置归属时定的 ⇒ 已复核） |
+| F1.9 | D7 文件夹节点 | A 忽略文件夹 key / B 文件夹也当 scope | ✅ **A**（且不能用 FOLDER scope —— 后端不递归子文件夹） |
+| F1.10 | D8 执行后 | A 提示+跳数据列表 / B 跳历史页 / C 跳重定向页 | ✅ **A**（历史页前端不存在 ⇒ B 不可行） |
+| F1.11 | D9 权限 | A 后端放宽 / B 补菜单行 / C 只给 admin | ✅ **A** |
+| F1.12 | D10 与 fix-31 批量执行的关系 | A 共用 / B 只做行内单条 | ✅ **B** |
+| F1.13 | 结论回填 spec §3 | 决策点无 ⏳ | ✅ 完成 —— D1~D10 + D2-a/D2-b/D6 全部回填 |
+
+## §2 流程 F2：配置存储层
+
+> ⛔ 阻塞中：待 fix-36 收口后开工
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F2.1 | 新建 `src/renderer/src/stores/ruleScopeStore.js` | Pinia store + localStorage 持久化 | ⬜ 待开工 |
+| F2.2 | 键 = `dataId`；值 = `{projectId, projectName, templateIds[], generateReport}` | 契约固定 | ⬜ 待开工 |
+| F2.3 | `templateIds` 存**模板 id**（不是树的 `TEMPLATE-<id>` key） | 提交时无需再解析 | ⬜ 待开工 |
+| F2.4 | 读失败 / 解析失败 ⇒ 当作无配置，不报错、不阻断列表渲染 | 健壮 | ⬜ 待开工 |
+| F2.5 | 写失败 ⇒ `ElMessage.warning`，降级为内存态（本次会话内仍有效） | 不阻断 | ⬜ 待开工 |
+| F2.6 | **不挂行对象**（10 秒轮询整表替换 `items`） | fix-31 的教训 | ⬜ 待开工 |
+
+## §3 流程 F3：入口放开 + 弹窗双模式
+
+> ⛔ 阻塞中：待 fix-36 收口后开工
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F3.1 | 去掉规则详情列的 `v-if="row.ruleProjectName"` | 任何行都有入口 | ⬜ 待开工 |
+| F3.2 | 去掉 `:disabled="row.judgeStatus !== 'judged'"` | 任何行都能点开 | ⬜ 待开工 |
+| F3.3 | 单元格：无配置 ⇒「+ 选择规则」；已配置 ⇒ 显示**已关联工程名** | 列上显示的是配置而非「上次判读用的工程」 | ⬜ 待开工 |
+| F3.4 | 新增 `ruleModal.mode`（`'view' \| 'edit'`） | 双模式 | ⬜ 待开工 |
+| F3.5 | `view` 模式：左栏工程不可点 / 树复选框禁用 / 生成报告开关禁用 / 全选与展开收起禁用 | 真正只读 | ⬜ 待开工 |
+| F3.6 | 判读中的行**强制** `view`（`judgeStatus === 'judging'`） | D2-b=A | ⬜ 待开工 |
+| F3.7 | `view` 模式顶部加「修改配置」入口（仅 `edit` 可进） | 已判读/未判读行可改 | ⬜ 待开工 |
+| F3.8 | 切换工程 ⇒ 勾选清空（沿用现状） | 换工程 = 换一套规则 | ⬜ 待开工 |
+| F3.9 | 前端 `npm run lint`（改动文件） | 0 error | ⬜ 待开工 |
+
+## §4 流程 F4：自动关联 + 已配置可视化
+
+> ⛔ 阻塞中：待 fix-36 收口后开工
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F4.1 | 打开弹窗时读该 `dataId` 的配置 | 有配置 ⇒ 回显工程 + 勾选 | ⬜ 待开工 |
+| F4.2 | 无配置 ⇒ 左栏自动过滤到该机型下的工程（复用 fix-36 成果） | D2-a=C 的「自动过滤」 | ⬜ 待开工 |
+| F4.3 | 用户选一个工程并勾规则后确定 ⇒ 写入配置 | 选一次并记住 | ⬜ 待开工 |
+| F4.4 | 缺 `icd:view` ⇒ **静默降级**，左栏空态提示「无法读取机型信息（需 icd:view 权限）」，不阻断手动切换 | fix-36 D3 同口径 | ⬜ 待开工 |
+| F4.5 | 配置的工程已不存在 ⇒ 空态提示「该工程已不存在，请重新选择」 | 健壮 | ⬜ 待开工 |
+| F4.6 | 规则详情按钮 `title` 显示「工程名 · 已选 N 条规则」 | 可视化 | ⬜ 待开工 |
+
+## §5 流程 F5：后端补 `flightDataId`
+
+> ⛔ 阻塞中：待 fix-36 收口后开工
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F5.1 | `TaskFileItem` 新增 `private Long flightDataId;` + 口径注释 | 字段可空 | ⬜ 待开工 |
+| F5.2 | mapper 新增按 `EXTERNAL_DATA_ID` 批量反查 `flight_data_id` | 复用既有映射键 | ⬜ 待开工 |
+| F5.3 | `TaskFileQueryService.page()` 回填 | 值正确 | ⬜ 待开工 |
+| F5.4 | **零新增表 / 零新增接口**核对 | 只加字段 | ⬜ 待开工 |
+| F5.5 | 既有字段与判定口径一律不动 | 无回归 | ⬜ 待开工 |
+| F5.6 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ⬜ 待开工 |
+
+## §6 流程 F6：`ScopeType` 加 `TEMPLATE`
+
+> ⛔ 阻塞中：待 fix-36 收口后开工
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F6.1 | `SubmissionRequest.ScopeType` 增加 `TEMPLATE`；`Scope` 增加 `templateId` | 契约扩展 | ⬜ 待开工 |
+| F6.2 | `TaskSubmissionService` 展开 TEMPLATE scope（校验存在 / 类型为 JUDGEMENT / 未删除） | 一个模板一个任务 | ⬜ 待开工 |
+| F6.3 | 前端组装 `scopes = templateIds.map(id => ({type:'TEMPLATE', templateId:id}))` | **忽略文件夹 key**（D7） | ⬜ 待开工 |
+| F6.4 | `generateReport` 透传给每个任务 | 与现有一致 | ⬜ 待开工 |
+| F6.5 | 模板未发布 / 准备失败 ⇒ 沿用 `PreparationBlocked`，**整体失败**并回传原因 | 不静默跳过 | ⬜ 待开工 |
+| F6.6 | 新增契约测试：N 条规则 ⇒ 恰好 N 个任务 | 测试绿 | ⬜ 待开工 |
+
+## §7 流程 F7：执行按钮落地
+
+> ⛔ 阻塞中：待 fix-36 收口后开工
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F7.1 | `onExecute(row)` 取该行配置 | —— | ⬜ 待开工 |
+| F7.2 | 无配置 ⇒ 提示「请先在规则详情中配置规则」，不发请求 | 边界 | ⬜ 待开工 |
+| F7.3 | 有配置但 `flightDataId` 为空 ⇒ 提示「该数据尚未登记为飞参数据，无法执行」 | 边界 | ⬜ 待开工 |
+| F7.4 | 提交中禁用按钮，防重复提交 | —— | ⬜ 待开工 |
+| F7.5 | 成功 ⇒ `ElMessage.success('已提交 N 个判读任务')` + 跳数据列表 | D8 | ⬜ 待开工 |
+| F7.6 | 失败 ⇒ `showRequestError`，**不跳页** | —— | ⬜ 待开工 |
+| F7.7 | 执行**不影响**已保存的配置 | —— | ⬜ 待开工 |
+
+## §8 流程 F8：权限放宽
+
+> ⛔ 阻塞中：待 fix-36 收口后开工
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F8.1 | 确认提交端点当前三权限的实际可达范围 | —— | ⬜ 待开工 |
+| F8.2 | 按 D9=A 放宽（放宽到哪个码由实施时结合角色现状定，spec §9 记录） | 目标用户可达 | ⬜ 待开工 |
+| F8.3 | 写端点权限**只放宽提交端点**，不顺带动其它端点 | 不放宽过头 | ⬜ 待开工 |
+| F8.4 | 契约测试覆盖：放宽后的权限集可提交、无权限集仍 403 | 测试绿 | ⬜ 待开工 |
+
+## §9 流程 F9：同步到同机型
+
+> ⛔ 阻塞中：待 fix-36 收口后开工
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F9.1 | 保留 fix-34 的确认框文案与「取消 = 只存本行、不同步」语义 | 不回归 | ⬜ 待开工 |
+| F9.2 | 点「确认」⇒ 把同 `planeType`（**不含本行**）的其他 `dataId` 的配置写成同一份 | 纯前端 | ⬜ 待开工 |
+| F9.3 | 提示「已同步到同机型 N 份数据」 | 有反馈 | ⬜ 待开工 |
+| F9.4 | 同步不覆盖本行已保存的配置以外的东西 | —— | ⬜ 待开工 |
+
+## §10 流程 F10：验证与收口
+
+> ⛔ 阻塞中：待 fix-36 收口后开工
+
+| 步骤 | 内容 | → 期望 | 结果 |
+|---|---|---|---|
+| F10.1 | 后端 `mvn compile` + `mvn test`（先记基线，存量红不算本任务引入） | 本任务相关全绿 | ⬜ 待开工 |
+| F10.2 | 前端 `npm run lint` + `npm run build` | 0 error / EXIT=0 | ⬜ 待开工 |
+| F10.3 | 人工眼验 9 项（spec §6） | 全过 | ⬜ 待开工 |
+| F10.4 | 回归：判读情况列（fix-35）/ 规则详情弹窗两栏与复选树（fix-34）/ 筛选分页 | 照旧 | ⬜ 待开工 |
+| F10.5 | `git status` 核对范围与 spec §4 一致 + **双仓提交** + 文档回填 + 看板 §4.1 → §2 | 铁律：看板与文档同批 | ⬜ 待开工 |
+
+## §未完成/移交项
+
+| 项 | 原因 | 移交给 | 看板编号 |
+|---|---|---|---|
+| **`sys_menu` 缺业务域权限码**（`task:execute` / `template:view` / `ingestion:view` 命中数均为 0） | D9=A 的「后端放宽」只解决「角色已有该码但端点卡住」；给普通角色开通这些权限**仍需补菜单行 + 关联角色**（数据变更）⇒ 本任务不代改 `sys_menu` | 将来任务 | 待定 |
+| owner 不匹配导致提交/详情 404 | `selectOwnedDetail` 等按 owner 过滤，与「已判读」分支同源的既有行为，本任务不扩大处理 | 将来任务 | 待定 |
+| fix-31 的批量执行 | D10=B | 将来任务 | 待定 |
+| **F2~F10 的实施** | 阻塞于 fix-36 收口 | 阻塞解除后开工 | 本任务 |
+
+## §决策记录
+
+| ID | 决策 | 备选 | 结果 |
+|---|---|---|---|
+| D1 | 规则配置存哪儿 | A 内存 / B localStorage / C 后端落库 | **B —— localStorage**（key=`dataId`） |
+| D2 | 规则详情语义 | —— | **用户重新定义**（查看/配置双模式、任何数据可查看、判读中只读、入库后自动关联、改完提示同步同机型） |
+| D2-a | 自动关联到哪个工程 | A 第一个 / B 按 ICD 版本 / C 选一次并记住 / D 默认工程标记 | **C**（实测机型1 下 6 个工程，`(机型,ICD版本)` 仍不唯一） |
+| D2-b | 判读中只读粒度 | A 全部只读 / B 开关可改 | **A** |
+| D3 | 后端 scope 表达 | S1 `ScopeType.TEMPLATE` / S2 `templateIds` 字段 | **S1** |
+| D4 | 执行链路 | A 提交链路 / B 单模板执行 | **A** |
+| D5 | 生成报告开关 | A 用存的 / B 执行时再问 | **A** |
+| D6 | 同步到其他机型 | A 不做 / B 做 | **B**（原拍 A 是旧语义下的，已复核） |
+| D7 | 文件夹节点 | A 忽略文件夹 key / B 文件夹也当 scope | **A** |
+| D8 | 执行后 | A 提示+跳列表 / B 跳历史页 / C 跳重定向页 | **A**（B 不可行：无历史页） |
+| D9 | 权限 | A 后端放宽 / B 补菜单行 / C 只给 admin | **A** |
+| D10 | 与 fix-31 的关系 | A 共用 / B 只做行内单条 | **B** |
+
+## §关键证据
+
+- ▶ 执行按钮（唯一一处 `VideoPlay`）：`src/renderer/src/pages/task/TaskFileManagementPage.vue:344-349`
+- 执行空壳：`TaskFileManagementPage.vue:1479-1482`（`onExecute`）
+- 规则详情列的两道闸：`:326-332`（`v-if="row.ruleProjectName"` + `:disabled="row.judgeStatus !== 'judged'"`）
+- `ruleScope` 声明/赋值、零处读取：`:738` / `:1444`
+- 弹窗每次打开清空选择：`:1455-1473`（`openRuleModal`）
+- 切工程清空勾选：`:1350-1355`（`selectRuleProject`）
+- 批量执行空壳：`:1141`（`confirmExecute`）
+- 提交链路封装：`src/renderer/src/api/task/submission.js`（`Idempotency-Key` + 120s）
+- 提交对话框：`src/renderer/src/pages/template/rule-project/RuleSubmissionDialog.vue:40-62`
+- 后端提交控制器：`.../business/task/submission/TaskSubmissionController.java:37-62`（三权限 + 幂等头）
+- 后端 scope 定义：`.../business/task/submission/SubmissionRequest.java:13-15`
+- 后端 scope 展开：`.../business/task/submission/TaskSubmissionService.java:128-191`、候选收集 `:213-224`、任务准备 `:232-245`
+- 模板实体带工程/文件夹：`.../business/template/mapper/entity/Template.java:22-23`
+- **飞参数据反查（映射键）**：`.../resources/mapper/ingestion/FlightDataRegistrationMapper.xml:45-49`（`selectByExternalDataId`）
+- 数据文件来源：`.../resources/mapper/clickhouse/TaskFileClickHouseMapper.xml:8-21`
+- 实库探针（只读）：`scripts/ProbeFlightDataExternalId.java`（`EXTERNAL_DATA_ID` ≡ `DATA_INFO.data_id`）、`scripts/ProbeProjectAmbiguity.java`（机型1 下 6 个工程）、`scripts/ProbeExecutePermission.java` / `ProbeAllPerms.java` / `ProbeKeyPerms.java`（权限码缺失）
+
+## §实施记录
+
+- 2026-12-04：**调研 + 立项**。
+  - 用户需求澄清：数据列表行内 ▶ 执行按钮 ⇒ 按「规则详情」里选的工程 + 规则去执行；现状是选择没保存、不能切换
+  - 读码核对：规则详情双闸（fix-34 声称已去掉、实际未去）、`ruleScope` 单值死数据、弹窗每次清空、执行按钮空壳
+  - 实库只读探针核对：① `DATA_INFO.data_id` ≡ `fp_flight_data.EXTERNAL_DATA_ID`（**映射键现成**）
+    ② 机型1 下 **6 个**未删除工程、`(机型,ICD版本)` 仍不唯一（**自动关联有歧义**）
+    ③ 实库**无**「数据→规则工程」关联表（⇒ 配置只能前端存）④ 业务域权限码在 `sys_menu` 命中数全为 0
+  - 用户澄清 D2 时**重新定义了「规则详情」语义**（查看/配置双模式、任何数据可查看、判读中只读、
+    入库后按机型自动关联、改完提示同步同机型）⇒ analysis 与 spec 据此重写
+  - D1~D10 + D2-a/D2-b/D6 复核**全部拍板** ⇒ 写 analysis / spec / tasks + 看板 §4.1 行，**代码零改动**
