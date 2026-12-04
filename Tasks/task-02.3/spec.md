@@ -316,3 +316,90 @@ D6 原定「组件内部 ref 持有 collapsed/minimized/closed/height，父级�
 3. **属性视图公用单视图**——标签条固定两标签：**「飞行阶段」（X 关闭，恢复按钮移至标签条右侧）+「属性」（无 X，公用）**；点击结果树节点 = `selectedRuleRow` 更新 + 自动切到属性标签，内容随之切换，不再新开标签；`propertyTabs` 多标签机制删除；未选节点时空态提示；下区 Pane 恒渲染（size 22 / min 10 / max 80）。
 
 验证：lint 0 problems、build EXIT=0（45.52s）、前端提交 `d63dd36`（+94/−385）。
+
+### 9.12 第 7 轮：判读详情工作区「起步 + 改造完成」（d2d0f86 + 892a333，覆盖 §1.1 的①~③路线）
+
+用户第 2 轮拍板后的路线在第 7 轮落地：**整文件复制规则列表界面（`RuleProjectWorkspace`）为判读详情工作区**，数据列表「详情」按钮弹出该工作区。
+
+- `d2d0f86`（2 files, +1374/−133）：新建 `TaskJudgementWorkspace.vue`（整文件复制规则列表骨架），`TaskFileManagementPage.vue` 接入「详情」按钮 + 弹窗框架
+- `892a333`（2 files, +13/−129）：工作区改造 —— 右侧接入判读详情内容，撤掉起步阶段的冗余骨架
+
+⇒ 第 7 轮结束时形成「弹窗形态的判读详情工作区」，这是后续 8~14 轮的基座。
+
+### 9.13 第 8 轮：判读详情标签进标签池（41772bc）
+
+判读详情不再独占弹窗，改为**进标签池**、恢复规则列表界面的完整结构（工作区 + 标签栏）。
+
+- `TaskJudgementWorkspace.vue`（+176/−15）：标签池接入、标签栏渲染
+- `TaskFileManagementPage.vue`（+5/−2）：入口改为开标签
+
+### 9.14 第 9 轮：改回路由页面（722fac3，取消弹窗形式）
+
+**回退第 7 轮的弹窗形态**：判读详情改为路由页面。
+
+- `routes.js`（+18/−5）：新增 `TaskJudgementDetail` 路由（`task-files/:taskId/judgement`）
+- `TaskFileManagementPage.vue`（+102/−64）：入口由弹窗改 `router.push`
+
+⇒ 至此确立最终形态：**路由页 + 标签池内嵌**。
+
+### 9.15 第 10 轮：工作区只读化 + 返回入口 + embedded 去四周缝隙（5a8f432）
+
+- `TaskFileDetailPage.vue`（+9/−3）、`TaskJudgementWorkspace.vue`（+37/−7）
+- 只读化（判读详情不可编辑）、返回入口补齐、embedded 模式去掉四周缝隙
+
+### 9.16 第 11 轮：独立 `judgement` 标签池（7bedc7d，修复判读标签混入规则列表页）
+
+判读详情标签此前**写进了 `templateEdit` 池**（规则模板池）⇒ 判读标签出现在规则列表页。
+
+- `panelStore.js`（+9/−7）：新增独立 `judgement` 标签池
+- `TabPanel.vue`（+12/−4）、`TaskJudgementWorkspace.vue`（+42/−27）：标签池切换
+
+⇒ 与 fix-33 共用 `templateEdit` 池的阶段模板方案**并行不冲突**（两个池各自独立）。
+
+### 9.17 第 12 轮：返回按钮与搜索框同行 + 标签栏行高齐平 + 侧边栏保持数据列表选中（03bb1bc）
+
+- `FastViewBar.vue`（+17/−9）、`TabPanel.vue`（+7/−3）：返回按钮与搜索框同行、标签栏行高对齐
+- `TaskJudgementWorkspace.vue`（+53/−26）
+- `RuleProjectTree.vue`（+60/−16）：侧边栏保持数据列表选中态
+
+### 9.18 第 13 轮：飞行阶段视图按设计图改版（a5ee524）
+
+- `TaskStagePanel.vue`（+301/−48）：**时间轴标题 + 阶段明细表**（替代第 6 轮的单色带）
+- `TaskFileDetailPage.vue`（+32/−3）：面板接入
+
+### 9.19 第 14 轮：结果树参照规则列表表格风格 + 左树单工程过滤（57fc276）
+
+- `TaskResultTree.vue`（+72/−6）：结果树改为**表格风格**（顶部筛选框 + 名称列复选框），`filterText` 树形过滤（保留父链）、`checkedIds` 复选框（selection-change 上抛备用）
+- `TaskJudgementWorkspace.vue`（+14/−4）：左树按 `ruleProjectName` 匹配过滤（未匹配兜底全量）、挂载时 `onExpandAll` 默认展开
+- `routes.js`（+6/−3）、`TaskFileManagementPage.vue`（+53/−17）
+- 同批 `a4dbb66`（+16/−1）：数据列表判读结论配色 —— 未通过红 / 通过绿 / 异常琥珀（补齐缺失的 `j-*` 色规则，图标文字一体同色）
+
+### 9.20 收口：审查发现的 6 项问题修复（920bc41）+ 标签栏行高（1600af0）
+
+第 14 轮后做了一次代码审查，修复 6 项问题（`920bc41`，3 files, +99/−34）：
+
+| # | 问题 | 处置 |
+|---|---|---|
+| 1 | 标签池清池与激活态不同步 | `TabPanel.vue` 标签池清理与激活态同步修正 |
+| 2 | 左树匹配失败会回退全量 | `TaskJudgementWorkspace.vue` 匹配失败不再回退全量（保持空态提示） |
+| 3 | 取数层未按可见工程收敛 | 取数按可见工程过滤 |
+| 4 | 明细表与色带时间口径不统一 | 两处时间口径统一 |
+| 5 | `projectStageDirty` 通道失效 | 清理失效通道（与 fix-33 的 `panelStore` 清理同源） |
+| 6 | —— | `TaskFileDetailPage.vue` 相应调整（+41/−21） |
+
+`1600af0`（`TabPanel.vue`，+19/−6）：标签栏标签占满面板头部高度 —— 标签 30px + 底部滑条 3px = **33px**，消除标签下方空白（与第 12 轮的行高齐平诉求闭环）。
+
+### 9.21 最终验证结果（2026-12-04 收口）
+
+| 项 | 命令 / 做法 | 结果 |
+|---|---|---|
+| 前端静态检查 | `npx eslint` 六个 task-02.3 涉及文件（`TaskFileDetailPage.vue` / `TaskJudgementWorkspace.vue` / `TaskStagePanel.vue` / `TaskResultTree.vue` / `TabPanel.vue` / `TaskFileManagementPage.vue`） | **0 problems** |
+| 前端全仓 lint | `npm run lint` | 293 problems（**4 errors, 289 warnings**）；4 个 error 全在无关文件（`data/icd/treeContextMenu.js` ×3、`TemplateConditionProperties.vue` ×1），与 task-02.3 无关；warning 由基线 772 降至 289（期间被 `--fix` 清理） |
+| 前端构建 | `npm run build` | **EXIT=0**（49.13s） |
+| 后端 | 零改动 | 无需编译 / 测试 |
+| 提交 | 前端 18 个提交：`9b98829` `f7e2138` `ceeec93` `f3fc0d1` `9641e95` `d63dd36` `d2d0f86` `892a333` `41772bc` `722fac3` `5a8f432` `7bedc7d` `03bb1bc` `a5ee524` `57fc276` `a4dbb66` `920bc41` `1600af0` | 工作区干净 |
+| 眼验 | 14 轮用户眼验 + 一次代码审查 | **用户确认闭环（2026-12-04）** |
+
+⚠ **与并发任务的交叉**：`03bb1bc` 同时带入了 `RuleProjectTree.vue` 的 `open-stage` 事件（fix-33 的一半），
+`7bedc7d` 同时带入了 `panelStore.js` 移除 `projectStageDirty`（fix-33 的另一半）——
+两个任务的提交在文件层面天然交织，回填时按文件归属分别记账，不重复计入。
