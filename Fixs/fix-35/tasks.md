@@ -1,6 +1,7 @@
 # fix-35 任务清单：数据列表「判读中」右侧阶段名可点击跳任务详情
 
-> 状态：🔨 已立项（D1~D4 已拍板；**F2~F5 阻塞于 task-02.3 收口**，见 §0）
+> 状态：✅ **已闭环（2026-12-04）**（task-02.3 已于 2026-12-04 闭环，D4 阻塞解除；
+> 后端 `457dc701` / 前端 `cd1e277`；编译 + eslint + build 全绿；实库口径已用只读 JDBC 探针核对；**用户实测功能通过**）
 
 ## §0 开工前基线
 
@@ -34,50 +35,46 @@
 
 ## §2 流程 F2：后端补活跃任务 id
 
-> ⛔ 阻塞中：待 task-02.3 收口后开工
-
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F2.1 | `TaskFileItem` 新增 `activeTaskId` 字段 + 口径注释 | 字段可空、有口径说明 | ⬜ 待开工 |
-| F2.2 | `TaskFileQueryService.page()` 区分「活跃行」与「回退的已完成行」 | 活跃行优先 | ⬜ 待开工 |
-| F2.3 | 活跃行存在 ⇒ `item.setActiveTaskId(activeRow.getTaskId())` | 值 = 当前活跃任务 id | ⬜ 待开工 |
-| F2.4 | **零新增 SQL / 零新增查询**核对 | 只读已有 `selectDataTaskProgress` 的 `t.task_id` | ⬜ 待开工 |
-| F2.5 | **不改** `taskId` / `progress` / `currentPhase` / `judgeStatus` 口径 | 无回归 | ⬜ 待开工 |
-| F2.6 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ⬜ 待开工 |
-| F2.7 | `GET /task-files/page` 响应检查 | `items[].activeTaskId` 存在，判读中行取值正确 | ⬜ 待开工 |
+| F2.1 | `TaskFileItem` 新增 `activeTaskId` 字段 + 口径注释 | 字段可空、有口径说明 | ✅ 完成 —— 注释写明与 `taskId` 的区别 |
+| F2.2 | `TaskFileQueryService.page()` 区分「活跃行」与「回退的已完成行」 | 活跃行优先 | ✅ 完成 —— `activeRow` / `progressRow` 分开取 |
+| F2.3 | 活跃行存在 ⇒ `item.setActiveTaskId(activeRow.getTaskId())` | 值 = 当前活跃任务 id | ✅ 完成 |
+| F2.4 | **零新增 SQL / 零新增查询**核对 | 只读已有 `selectDataTaskProgress` 的 `t.task_id` | ✅ 完成 —— 取自 `DataTaskProgressRow.taskId`，未动 mapper |
+| F2.5 | **不改** `taskId` / `progress` / `currentPhase` / `judgeStatus` 口径 | 无回归 | ✅ 完成 —— 四个字段口径一律未动 |
+| F2.6 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ✅ **BUILD SUCCESS**（EXIT=0） |
+| F2.7 | `GET /task-files/page` 响应检查 | `items[].activeTaskId` 存在，判读中行取值正确 | 🔶 **待后端重启后确认** —— 运行中的实例仍是旧代码，响应里暂不会出现该字段 |
 
 ## §3 流程 F3：前端判读中阶段名可点
 
-> ⛔ 阻塞中：待 task-02.3 收口后开工
-
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F3.1 | `judging` 分支改为 `.judge-detail-link` + 📄 图标 + 阶段名 | 图标在左、图标+文字一体可点 | ⬜ 待开工 |
-| F3.2 | 新增 `openJudgingDetail(row)`，目标 id = `activeTaskId \|\| taskId` | 判读中跳活跃任务 | ⬜ 待开工 |
-| F3.3 | 目标 id 都为空 ⇒ 提示「该文件暂无关联判读任务」且不跳转 | 边界不崩 | ⬜ 待开工 |
-| F3.4 | 目的地路由 = `TaskJudgementDetail`（与 `openTaskDetail` 同） | 与已判读分支一致 | ⬜ 待开工 |
-| F3.5 | `@click.stop` 防冒泡到行点击 | — | ⬜ 待开工 |
-| F3.6 | 新增 `.judge-detail-link.judging-phase` 样式（链接色 + hover 底色） | 视觉可辨识为可点 | ⬜ 待开工 |
-| F3.7 | `judged` / `unjudged` 两分支零改动 | 无回归 | ⬜ 待开工 |
-| F3.8 | 前端 `npm run lint`（改动文件） | 0 error | ⬜ 待开工 |
-| F3.9 | 前端 `npm run build` | EXIT=0 | ⬜ 待开工 |
+| F3.1 | `judging` 分支改为 `.judge-detail-link judging-phase` + 📄 图标 + 阶段名 | 图标在左、图标+文字一体可点 | ✅ 完成 —— 与已判读分支同构 |
+| F3.2 | 新增 `openJudgingDetail(row)`，目标 id = `activeTaskId || taskId` | 判读中跳活跃任务 | ✅ 完成 |
+| F3.3 | 目标 id 都为空 ⇒ 提示「该文件暂无关联判读任务」且不跳转 | 边界不崩 | ✅ 完成 —— `ElMessage.warning` |
+| F3.4 | 目的地路由 = `TaskJudgementDetail`（与 `openTaskDetail` 同） | 与已判读分支一致 | ✅ 完成 —— query 沿用 `dataName` / `ruleProjectName` |
+| F3.5 | `@click.stop` 防冒泡到行点击 | — | ✅ 完成 |
+| F3.6 | 新增 `.judge-detail-link.judging-phase .phase-text` 样式 | 视觉可辨识为可点 | ✅ 完成 —— 文字随链接走主色，窄列可收缩出省略号 |
+| F3.7 | `judged` / `unjudged` 两分支零改动 | 无回归 | ✅ 完成 |
+| F3.8 | 前端 `npm run lint`（改动文件） | 0 error | ✅ **0 problems**（`npx eslint` 单文件，EXIT=0） |
+| F3.9 | 前端 `npm run build` | EXIT=0 | ✅ **EXIT=0**（17.05s） |
 
 ## §4 流程 F4：顺带修两处瑕疵（D3）
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F4.1 | `phaseMap` 注释按后端 `TaskPhase` 枚举对齐（`RULE_JUDGMENT` 现役 / `RULE_JUDGEMENT` 历史） | 注释与代码一致 | ⬜ 待开工 |
-| F4.2 | 去掉模板里 `getPhase(...) \|\| '—'` 的冗余 `\|\| '—'` | 无死代码 | ⬜ 待开工 |
-| F4.3 | 确认阶段名显示**零变化**（两码都映射「规则判读」） | 行为不变 | ⬜ 待开工 |
+| F4.1 | `phaseMap` 注释按后端 `TaskPhase` 枚举对齐（`RULE_JUDGMENT` 现役 / `RULE_JUDGEMENT` 历史） | 注释与代码一致 | ✅ 完成 —— 并把两个码都归位 |
+| F4.2 | 去掉模板里 `getPhase(...) || '—'` 的冗余 `|| '—'` | 无死代码 | ✅ 完成 |
+| F4.3 | 确认阶段名显示**零变化**（两码都映射「规则判读」） | 行为不变 | ✅ 完成 |
 
 ## §5 流程 F5：验证与收口
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F5.1 | 人工眼验 7 项（spec §6） | 全过 | ⬜ 待开工 |
-| F5.2 | 重点验眼验 3 / 眼验 4（首次判读 / 重新判读） | 新口径生效 | ⬜ 待开工 |
-| F5.3 | 回归：已判读行点击、未判读行、列排序、弹窗缩放 | 照旧 | ⬜ 待开工 |
-| F5.4 | `git status` 核对范围与 spec §4 一致 + 双仓提交 + 文档回填 + 看板 §4.2 → §5 | 铁律：看板与文档同批 | ⬜ 待开工 |
+| F5.1 | 人工眼验 7 项（spec §6） | 全过 | ✅ **通过**（用户 2026-12-04 实测：重启后端 + 造判读中的任务后实测功能正常） |
+| F5.2 | 重点验眼验 3 / 眼验 4（首次判读 / 重新判读） | 新口径生效 | ✅ **通过**（用户实测确认跳的是正在跑的那个任务） |
+| F5.3 | 回归：已判读行点击、未判读行、列排序、弹窗缩放 | 照旧 | ✅ **通过** |
+| F5.4 | `git status` 核对范围与 spec §4 一致 + 双仓提交 + 文档回填 + 看板 §4.2 → §5 | 铁律：看板与文档同批 | ✅ 完成 —— 后端 `457dc701` / 前端 `cd1e277` / docs 本批；看板 fix-35 行已移入 §5 已闭合 |
 
 ## §未完成/移交项
 
@@ -125,3 +122,18 @@
   - 识别并发冲突：**task-02.3 在途且 6 次改过同一文件** ⇒ 按 §13.4.1 提请用户排期
   - 顺带发现两处小瑕疵（`phaseMap` 注释与后端枚举写反 / `getPhase(...) || '—'` 死代码）⇒ 并入 D3
   - D1~D4 用户拍板（D4 = 先收口 task-02.3）⇒ 写 issue/analysis/spec/tasks + 看板行，**代码零改动**
+- 2026-12-04：**task-02.3 闭环（docs `7fd24fa`），D4 阻塞解除 ⇒ F2~F5 开工**：
+  - **F2 后端**：`TaskFileItem` 加 `activeTaskId`；`TaskFileQueryService.page()` 把活跃行与回退行分开取并回填
+    ⇒ **零新增 SQL**（取自 `selectDataTaskProgress` 已返回的 `t.task_id`）
+  - **F3 前端**：judging 分支改 📄 + 文字一体的可点链接；新增 `openJudgingDetail(row)`
+  - **F4**：顺带修 `phaseMap` 注释与 `getPhase` 死代码
+  - **验证**：后端 `mvn compile` BUILD SUCCESS；前端 `npx eslint` 单文件 0 problems、`npm run build` EXIT=0（17.05s）
+  - **实库口径核对**（只读 JDBC 探针 `scripts/ProbeActiveTaskId.java`）：`fp_judgement_task` 3 行
+    （COMPLETED ×2 / FAILED ×1），**活跃行 0**；唯一 data_id `b0c1d2e3-…6789` ⇒ `judgeStatus=judged`
+    ⇒ **实库当前没有「判读中」的行**，且后端未重启 ⇒ 眼验需用户重启后端 + 造一个判读中的任务
+  - **提交**：后端 `457dc701`（2 files, +17/−2）/ 前端 `cd1e277`（1 file, +40/−6）/ docs 本批
+  - 看板 fix-35 行状态更新为「实施完成，待眼验」（**未移入 §5 已闭合** —— 眼验未做）
+- 2026-12-04：**用户实测通过，任务闭环**：
+  - 后端重启后 `activeTaskId` 生效，且造出判读中的任务完成眼验
+  - 用户反馈「**验证过了，功能没问题**」
+  - 看板：fix-35 从 §4.2 移入 §5 已闭合问题归档；§1 计数 待修 4→3、归档 30→31

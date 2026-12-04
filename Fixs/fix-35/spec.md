@@ -1,6 +1,6 @@
 # fix-35 任务规格：数据列表「判读中」右侧阶段名可点击跳任务详情
 
-状态：🔨 立项（D1~D4 已拍板；**实施被 task-02.3 收口阻塞**，见 §0b / §8）
+状态：✅ 已闭环（2026-12-04，D1~D4 已拍板；用户实测功能通过；后端 `457dc701` / 前端 `cd1e277`）
 关联：[issue.md](./issue.md) | [analysis.md](./analysis.md) | 代码基线：前端 `0d143a7` + 后端 `64599079`
 
 ---
@@ -219,4 +219,47 @@
 
 ## §9 实施后差异
 
-> **尚未实施**（D4 阻塞中）。本节待 F2~F5 完成后回填。
+> 2026-12-04 实施完成（task-02.3 当日闭环，D4 阻塞解除）；用户实测通过，任务闭环。
+
+### 9.1 后端改动（2 个文件，提交 `457dc701`）
+
+| 文件 | 改动 | 对应 |
+|---|---|---|
+| `.../business/task/controller/response/TaskFileItem.java` | 新增 `private String activeTaskId;` + 口径注释（与 `taskId` 的区别写明） | F2.1 |
+| `.../business/task/service/TaskFileQueryService.java` | `page()` 内把「活跃行」与「回退的已完成行」分开取：`activeRow = activeProgress.get(dataId)`，`progressRow = activeRow != null ? activeRow : completedProgress.get(dataId)`；`activeRow != null` ⇒ `item.setActiveTaskId(activeRow.getTaskId())` | F2.2 / F2.3 |
+
+**零新增 SQL / 零新增查询** —— `activeTaskId` 取自 `selectDataTaskProgress` 已返回的 `t.task_id`（`DataTaskProgressRow.taskId`）。
+`taskId` / `progress` / `currentPhase` / `judgeStatus` 的口径**一律未动**。
+
+### 9.2 前端改动（1 个文件，提交 `cd1e277`）
+
+| 改动 | 对应 |
+|---|---|
+| 判读情况列 `judging` 分支：`.phase-text` 改为 `<span class="judge-detail-link judging-phase" title="查看任务详情" @click.stop="openJudgingDetail(row)">` + `<el-icon><Document /></el-icon>` + 阶段名 | F3.1 / F3.4 / F3.5 |
+| 新增 `openJudgingDetail(row)`：目标 id = `row.activeTaskId || row.taskId`；都为空 ⇒ `ElMessage.warning('该文件暂无关联判读任务')` 且不跳转；目的地路由 `TaskJudgementDetail`（与 `openTaskDetail` 同），query 沿用 `dataName` / `ruleProjectName` | F3.2 / F3.3 |
+| 新增样式 `.judge-detail-link.judging-phase .phase-text { color: inherit; flex-shrink: 1; min-width: 0 }` —— 阶段名随链接走主色，窄列里可收缩出省略号 | F3.6 |
+| `phaseMap` 注释按后端 `TaskPhase` 枚举对齐（`RULE_JUDGMENT` 列为现役、`RULE_JUDGEMENT` 移入历史兼容值分组） | F4.1 |
+| 模板去掉 `getPhase(row.currentPhase) \|\| '—'` 的冗余 `\|\| '—'` | F4.2 |
+
+`judged` / `unjudged` 两分支**零改动**（F3.7）。
+
+### 9.3 验证结果（2026-12-04）
+
+| 项 | 命令 / 做法 | 结果 |
+|---|---|---|
+| 后端编译 | `mvn -o -pl flight-platform-app -am compile` | **BUILD SUCCESS**（EXIT=0） |
+| 前端静态检查 | `npx eslint src/renderer/src/pages/task/TaskFileManagementPage.vue` | **0 problems**（EXIT=0） |
+| 前端构建 | `npm run build` | **EXIT=0**（17.05s） |
+| **实库口径核对** | 只读 JDBC 探针 `docs/Fixs/fix-35/scripts/ProbeActiveTaskId.java` | `fp_judgement_task` 共 3 行（**COMPLETED ×2、FAILED ×1**），**活跃行 0**；唯一 data_id `b0c1d2e3-…6789` 有 completed=2 / active=0 ⇒ `judgeStatus=judged`（与 `GET /task-files/page` 返回一致） |
+| 接口连通性 | 登录 admin 后调 `GET /task-files/page` | HTTP 200；返回 1 行 `judged`（dev 数据集），字段结构正常 |
+
+⚠ **眼验的两个前置条件**（提交时后端未重启、实库无 `judging` 行）由**用户**补齐：
+① 重启后端使 `activeTaskId` 生效；② 发起一次处于「判读中」的判读任务。
+⇒ **2026-12-04 用户实测「功能没问题」，眼验通过，任务闭环。**
+
+### 9.4 未做 / 移交
+
+| 项 | 原因 | 移交给 |
+|---|---|---|
+| ~~眼验 7 项 + 回归~~ | ✅ 已由用户实测完成（2026-12-04） | — |
+| owner 不匹配导致点进详情 404 | 与「已判读」分支同源的既有行为，本任务不扩大处理 | 将来任务（看板编号待定） |

@@ -14,8 +14,8 @@
 | 🚧 执行中任务 | **1** |
 | ⬜ 未处理任务 | **0** |
 | 📌 待修问题（已登记） | **4** |
-| ❓ 待答复开放问题 | **1** |
-| 📄 已归档闭环问题 | **30** |
+| ❓ 待答复开放问题 | **2** |
+| 📄 已归档闭环问题 | **31** |
 
 > ⚠ **铁律**：§1 的计数必须等于 §2/§3/§4 的实际行数。不等即说明漏更新，**当场补齐**。
 > ⚠ 本项目**不设独立的遗留项登记册** —— 问题清单即本表 §4.2，编号即 `Fixs/` 目录的 `fix-<编号>`。
@@ -68,7 +68,6 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-22 | UI 界面视觉优化：文字对比度专项复核 + 空态体验 + 绘图窗口布局 + 主色点缀色 + 微交互 | 中 | 立项（2026-11-30，spec/tasks 已落地，D1~D3 决策待拍板） | 前端 | docs/Fixs/fix-22/ |
-| fix-35 | 数据列表「判读中」行徽标右侧的阶段名（`.phase-text`）不可点；且行内 `taskId` 是**最新已完成**任务 id ⇒ 首次判读跳不过去、重新判读会跳到旧任务 | 中 | 立项（2026-12-04，D1~D4 已拍板；**实施阻塞于 task-02.3 收口** —— task-02.3 在途且 6 次改过 `TaskFileManagementPage.vue`，按 §13.4.1 串行） | 前端 + 后端 | docs/Fixs/fix-35/（D1 图标+文字一体可点 / D2 跳当前活跃任务 ⇒ 后端补 `activeTaskId`，零新增 SQL / D3 顺带修 `phaseMap` 注释与 `getPhase` 死代码 / D4 先收口 task-02.3） |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
@@ -112,6 +111,7 @@
 | fix-33 | 规则列表双击机型（工程）节点打开该工程对应的阶段模板；阶段模板的编辑器与规则模板保持一致 —— 共用同一个标签栏（`templateEdit` 标签池）与同一套变脏保存机制 | 2026-12-03 | 前端 37197eb + 0d143a7（另 2 个文件由并发提交带入：03bb1bc 带入 `RuleProjectTree.vue` 的 open-stage 事件、7bedc7d 带入 `panelStore.js` 移除 projectStageDirty）+ docs 本批 | docs/Fixs/fix-33/ | 闭环：双击工程节点 → 打开该工程阶段模板（未绑定时自动初始化并打开，D4）；阶段模板改走 `templateEdit` 标签池，与规则模板共用标签栏 + `setTabDirty` dirty 机制 + `confirmTabClose` 关闭确认；移除右侧独立阶段编辑器与 `projectStageDirty` 旁路；单击工程节点 = 工程概览（D2）；阶段标签激活时树的选中/高亮跟随所属工程节点；**顺带修复既有 bug**：阶段模板节点曾永久留在树上（`refresh()` 先载子树后赋 `projects.value` ⇒ `loadProjectTree` 取不到 `stageTemplateId` ⇒ 过滤失效，且 `projectTrees` 有缓存后任何重载都直接 return）⇒ 改用非响应式 `projectSnapshot` 兜底。验证：lint 0 error / build EXIT=0 / 接口实测阶段模板可读 / 真实树数据验证过滤修复（工程「3」返回 `['2','阶段']` ⇒ 修复后 `['2']`）/ 用户眼验通过 |
 | fix-34 | 数据列表「规则详情」弹窗改造：不再显示执行结果，改为主体左右结构（左 = 规则列表的全部工程节点，右 = 选中工程的全部规则节点含文件夹，每节点复选框支持多选），顶部全选/取消全选/全部展开/全部收起，主体下方生成报告开关 + 确定；确定后再弹「是否将此次规则配置同步到其他机型的数据」确认框 | 2026-12-03 | 前端 0d143a7（主体已被并发提交带入 d2d0f86）+ 后端 64599079 + docs 本批 | docs/Fixs/fix-34/ | 闭环：D1~D5 用户拍板（确定只回传选择暂不提交 / 模板节点也能勾选 / 就是改造现有弹窗 / 后端放宽 task:view / 预选当前行关联的工程）；**后端**只读两端点 `GET /rule-projects`、`GET /rule-projects/{id}/tree` 放开给 `task:view`（写端点不动，RuoYi hasPermi 无 OR 语义 ⇒ SpEL 组合）；**前端**左右两栏 + `el-tree show-checkbox`（node-key 自造 `type-id`、阶段模板按 stageTemplateId 递归剔除）+ 四按钮工具条 + 生成报告开关 + 确定后 `ElMessageBox.confirm`（取消 = 仍提交不同步）；**关键修复**：EP 的 `setCheckedNodes(array)` 内部取 `(item\|\|{})[nodeKey]` ⇒ 必须传节点对象数组，传 key 字符串数组一个都勾不上（用户反馈的「没有任何效果」）；计数改「已选 N 条规则」只数 TEMPLATE 不数文件夹；副标题去判读日期。验证：后端 compile EXIT=0 / 全量 60/60 绿 / 权限契约 2/2 / 真实非 admin 账号 403 / 前端 lint 0 / build EXIT=0；**用 element-plus 真实 TreeStore + 真实后端数据**验证全选 14/14、取消 0、展开 14、收起 14、已选规则 11（文件夹不计） |
 | fix-32 | 一期规则工程导入：①按 XML 的 folderPath 在目标工程下自动建文件夹层级并让规则集模板落到所属文件夹（解析器已产出 folderPath，落库却恒用目标文件夹 ⇒ 层级被丢弃）；②阶段模板归属工程节点（历史 stage 模板仍挂文件夹、PROJECT_ID 空）；③applied=false / 空文件夹 / 同名文件夹 / 嵌套 / 模板命名等口径 | 2026-12-03 | 后端 93f1d12a + 前端 3e11509 + docs 本批 | docs/Fixs/fix-32/ | 闭环：D1 同名文件夹**合并**（D1 用户拍板）、D2 `applied=false` **照常导入**、D6 历史 12 个模板**不动**、文件夹级导入落位**建在目标文件夹之下**（D8 用户拍板）；D3 空文件夹跳过 / D4 嵌套建 parent_id 链 / D5 模板名保持带前缀按实现侧判定。实现要点：`RuleProjectService.folderIdByPath` 按 `/` 逐段建链、同名走 `findSiblingId` **复用**（不新建不覆盖）；`TemplateImportService` 落库改按规则集 `folderPath` 取/建文件夹（工程级 ⇒ 工程根下，文件夹级 ⇒ 目标文件夹之下）；`initializeProjectStage` 补 `setProjectId` ⇒ 阶段模板 PROJECT_ID 指向工程、FOLDER_ID 空 ⇒ 落在工程根；前端向导按 folderPath 分组展示 + 提示将创建/复用的文件夹。**两处与 spec 假设的偏差**：阶段模板挂工程靠 `fp_rule_project.STAGE_TEMPLATE_ID` 而非 `fp_template.PROJECT_ID`（补 PROJECT_ID 对现有查询零影响）；D3 天然成立（folderPath 只挂在规则集上，空文件夹无引用）。验证：mvn compile EXIT=0 / 全量 mvn test 59/59 绿 / lint 本文件 0 error / build EXIT=0 / **用户实测导入通过** |
+| fix-35 | 数据列表「判读中」右侧阶段名可点击跳任务详情（📄 图标 + 文字一体），且跳**当前正在跑的**活跃任务 | 2026-12-04 | 后端 457dc701 + 前端 cd1e277 + docs 本批 | docs/Fixs/fix-35/ | 闭环：D1~D4 用户拍板（D1 图标+文字一体可点 / D2 跳当前活跃任务 / D3 顺带修 `phaseMap` 注释与 `getPhase` 死代码 / D4 先收口 task-02.3）。**根因**：行内 `taskId` 是**最新已完成**任务 id ⇒ 首次判读时为 null 跳不过去、重新判读时跳到上一次已完成的任务 ⇒ 后端 `TaskFileItem` 补 `activeTaskId`（**零新增 SQL**，取自 `selectDataTaskProgress` 已返回的 `t.task_id`；`taskId`/`progress`/`currentPhase`/`judgeStatus` 口径一律未动）；前端 judging 分支改 `.judge-detail-link judging-phase` + 📄 + 阶段名一体可点，新增 `openJudgingDetail(row)`（目标 `activeTaskId || taskId`，都空则提示不跳转），目的地与已判读分支同为 `TaskJudgementDetail`；顺带修 `phaseMap` 注释（`RULE_JUDGMENT` 归位现役）与 `getPhase(...) || '—'` 死代码。验证：后端 `mvn compile` BUILD SUCCESS / 前端 `npx eslint` 单文件 0 problems / `npm run build` EXIT=0 / 实库只读 JDBC 探针核对口径（`fp_judgement_task` 3 行、活跃 0 行）/ **用户实测功能通过** |
 ---
 
 ## §6 维护提示
