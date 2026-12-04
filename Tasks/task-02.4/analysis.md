@@ -349,3 +349,76 @@ public record Scope(@NotNull ScopeType type, @Positive Long projectId, @Positive
 - **未立项**：未写 spec.md / tasks.md，未在看板 §4.1 加 task-02.4 行（按用户指示「先仅输出 analysis 记录文档」）
 - **未动代码**：前后端零改动（工作区里 `TaskFileManagementPage.vue` 的 M 是 **fix-36 的在途改动**，非本任务）
 - **未动数据库**：探针全部只读 SELECT
+
+---
+
+## 12. 二次评审（2026-12-04，方案修订后）
+
+> 首次评审（§1~§11）后用户拍板采纳两条修订：① 后端给 `RuleProjectResp` 加 `airCode`；
+> ② 自动关联改为「机型级偏好 + 记忆」。本节记录修订内容、修订引入的新问题、以及合并后的实现缺口清单。
+
+### 12.1 修订 ①：`RuleProjectResp` 带 `airCode`，前端直接按编码匹配
+
+**问题根源**：数据行给的是 `plane_type`（≡ `air_plane.air_code`，字符串），工程给的是 `air_id`（数字），
+两边对不上 ⇒ 必须有转换表 ⇒ 转换表在 `air_plane` ⇒ 读它要 `icd:view`
+（`AirPlaneController.java:41`：`@PreAuthorize("@ss.hasPermi('icd:view')")`）。
+⇒ 只有 `task:view` 的用户（**数据列表页的目标用户**）读不到 ⇒ `matched` 为 undefined
+⇒ 左栏整棵树为空 ⇒ **连规则都选不了，自动关联彻底失效**（这正是 fix-36 登记的 B2）。
+
+**改法**：
+
+| 层 | 改动 | 成本 |
+|---|---|---|
+| 后端 | `RuleProjectResp` 加 `airCode` / `airName` | 加 2 个字段 + `from()` 重载 |
+| 后端 | `RuleProjectServiceImpl.list()` 批量查一次 `air_plane` | `list()` 现在是纯内存映射（`:74-79`：`listProjects().stream().map(RuleProjectResp::from)`）⇒ 新增**一次**批量查询（`WHERE id IN (...)`），**不是 N 次**；`AirPlaneMapper` 第 38 行**已注入** ⇒ 无新依赖、无新表 |
+| 前端 | 弹窗左栏按 `project.airCode === row.planeType` 过滤 | **不再调 `GET /icd/airplane/list`** ⇒ 删掉 `loadAirplaneNames` / `airplanesByCode` / `airplaneLoadFailed` |
+
+**收益**：自动关联只需 `task:view`（`GET /rule-projects` 已由 fix-34 对 `task:view` 开放）⇒
+**fix-36 的 B2 随之消解**；每次开弹窗少一次请求；
+顺带修掉 fix-36 的一个既有隐患 —— `GET /icd/airplane/list` 是**分页**接口，
+fix-36 硬编码 `pageSize: 200` ⇒ 机型超过 200 个就漏。
+
+**向后兼容**：`RuleProjectResp` 加字段对旧前端无害（未知字段被忽略）。
+
+### 12.2 修订 ②：自动关联 = 机型级偏好 + 记忆（方案 β）
+
+**为什么原方案不够**：D2-a=C 把「自动关联」降级成「自动过滤 + 用户选一次并记住」，
+每份数据首次都要点一次；而用户原话是「**自动**根据机型以及其他配置**关联**工程以及规则配置」。
+
+**修订后**：
+
+```
+① 用户在某个数据上选定工程 X
+   ⇒ 写「数据级配置」(dataId → {projectId, templateIds[], …})
+   ⇒ 同时写「机型级偏好」(planeType → projectId = X)      ← β 的记忆
+② 打开另一份同机型数据（无数据级配置）
+   ⇒ 自动命中机型级偏好 ⇒ 直接关联到工程 X，并预选 X 下的全部判读模板
+③ 没有任何配置也没有偏好 ⇒ 回退到「让用户选一次」（= 原 D2-a=C 的交互）
+```
+
+**为什么选 β 而不是 α（默认工程标记）**：α 需要给 `fp_rule_project` 加 `is_default` 标记 +
+迁移 SQL（交用户执行）+ 标记长期维护；β **零后端改动**（在已有 localStorage store 里多一个 Map）。
+两者**不互斥**：以后要上 α 就是加一层优先级（默认工程 > 上次用的 > 让用户选）。
+
+### 12.3 修订引入的新问题（5 条）
+
+| # | 问题 | 处置建议（实施侧判定） |
+|---|---|---|
+| **N1** | **D1=B（localStorage）与 fix-26 的既有口径冲突**：`taskFileFilterStore.js:8-9` 明写「**刻意不落 localStorage** —— 跨会话记住会让日期范围指向过期区间，且每次开机都带着上次的残留筛选」；且 localStorage **在同一浏览器 profile 下跨用户共享** ⇒ 用户 A 选的工程会自动套到用户 B 的数据上 | ① localStorage key **带当前用户 id**（`fp:<uid>:…`）做用户隔离；② 加**清理策略**：数据列表已不包含的行，其配置随之清理；③ 在 spec §7 记录「本任务与 fix-26 的口径差异及理由」 |
+| **N2** | **「关联规则配置」的语义未定义**：β 只记住**工程**，但用户原话是「关联工程**以及规则配置**」 | 自动关联时**预选该工程下的全部判读模板**（工程 = 该工程的规则集）；用户进弹窗可改 |
+| **N3** | **fix-36 领地交叉**：`docs/Fixs/fix-36/` 与其在途的 `TaskFileManagementPage.vue` 改动属他人领地；按 §13.4.2「不替他人收尾」，本任务**不得代改其未提交代码** | 后端 `airCode` 由本任务做；前端「改用 airCode 匹配」等 **fix-36 收口后**在 task-02.4 内一并改写（是对已入库代码的演进，不是篡改在途改动）。B2 的关闭由 **fix-36 属主**回填 |
+| **N4** | **优先级链未定义**：数据级配置 vs 机型级偏好 | 契约固定为 **数据级配置 > 机型级偏好 > 让用户选一次**；两者都写时以数据级为准 |
+| **N5** | **偏好可能失效**：偏好指向的工程已被删除 | 命中但工程不存在 ⇒ 忽略偏好并清掉该偏好，回退到「让用户选一次」；数据级配置里工程已删 ⇒ 提示「该工程已不存在，请重新选择」 |
+
+### 12.4 二次评审后合并的实现缺口清单（补进 spec §5/§6/§7）
+
+| # | 缺口 | 证据 | 处置 |
+|---|---|---|---|
+| ③ | `scopes` 有 `@Size(max = 100)` ⇒ **勾超 100 条规则直接 400** | `SubmissionRequest.java:11` | 前端提交前校验并在超限时提示；或与后端协商放宽上限（**须拍板**） |
+| ④ | TEMPLATE scope 展开**拿不到 projectId** —— `listProjectRootJudgementTemplates` / `listByFolder` 只 SELECT 了 `template_id, template_name, template_type` | `TemplateMapper.xml:21,27` | TEMPLATE scope 展开必须先 `TemplateRepository.getTemplateById(templateId)` 取完整模板（`projectId` 在其中），再取工程机型编码 |
+| ⑤ | 后端已有「飞参机型 vs 工程机型」一致性校验 | `TaskSubmissionService:240-242`（`PreparationBlocked("飞参机型与工程不一致")`） | **前端提前挡**：选工程时用 `project.airCode === row.planeType` 比对，不一致直接禁用并提示，别让用户提交完才报错 |
+| ⑥ | D9 权限「放宽到哪个码」原写成「实施时定」 | spec §5.7 | **当场定**：提交端点放宽为「`task:execute` 或 `template:view` 或 `ingestion:view` 命中其一」？—— 具体码由实施时按角色现状核对后写入 spec §9（此条已并入 F8 步骤，不留待实施） |
+| ⑦ | localStorage 体积无策略 | 数据列表是 ClickHouse 全表（`selectAllTaskFiles`），配置按 `dataId` 一条存 | 加**上限与清理**（同 N1 ②）：条数上限 + 超出时淘汰最久未用的；写失败降级内存态 + 提示 |
+| ⑧ | 执行后跳数据列表可能看不到变化 | 当前筛选若是「已判读」，新提交任务的数据行不满足筛选 | 跳转时把筛选切到「全部」或提示用户 |
+| ⑨ | 「同步到同机型」是**同步配置**不是同步**执行** | spec §5.8 | 语义写清；真要「同步执行」是另一个工作项（会一次产生 M×N 个任务） |
+| ⑩ | 模板须为已发布态 | `prepareJudgementSnapshot` 对草稿/未就绪模板抛 `PreparationBlocked` | 报错文案要具体到「模板未发布 / 模板未启用报告」 |

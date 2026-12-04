@@ -105,9 +105,9 @@
 
 | ID | 决策 | 备选 | 结果 |
 |---|---|---|---|
-| D1 | 规则配置存哪儿 | A 页面内存 / B localStorage / C 后端落库 | **B —— localStorage**（key = `dataId`；与「实库无关联表」自洽） |
+| D1 | 规则配置存哪儿 | A 页面内存 / B localStorage / C 后端落库 | **B —— localStorage**（key = `dataId`；与「实库无关联表」自洽）。⚠ 二次评审补两条约束：**key 带当前用户 id**（localStorage 同 profile 跨用户共享）+ **清理策略**（见 §5.10）；与 fix-26「刻意不落 localStorage」的口径差异记于 §7 |
 | D2 | 规则详情语义 | —— | **用户重新定义**：显示已选工程名 / 点击可查看 / 其次才是切换与配置 / 任何数据可查看 / 入库后按机型+其他配置自动关联 / 改完提示是否应用到其他同机型数据 / **判读中只读，其余可改** |
-| D2-a | 自动关联到哪个工程 | A 取第一个 / B 按 ICD 版本过滤 / C 不自动选定，选一次并记住 / D 加「默认工程」标记 | **C —— 不自动选定**：自动过滤到该机型下的工程，用户选一次并记住 |
+| D2-a | 自动关联到哪个工程 | A 取第一个 / B 按 ICD 版本过滤 / C 不自动选定，选一次并记住 / D 加「默认工程」标记 | **C → 二次评审升级为 D12（β 机型级偏好 + 记忆）**：不再只靠「本机型选一次」，而是**记住该机型上次用的工程**，同机型其他数据自动命中。仍保留 C 的兜底（无偏好无配置 ⇒ 让用户选一次） |
 | D2-b | 判读中「只读」的粒度 | A 全部只读 / B 开关可改 | **A —— 全部只读** |
 | D3 | 后端 scope 表达 | S1 `ScopeType.TEMPLATE` / S2 另加 `templateIds` | **S1 —— `ScopeType` 增加 `TEMPLATE`** |
 | D4 | 执行走哪条链路 | A `/judgement-task-submissions` / B `/judgement-tasks/execute` | **A —— 提交链路**（批量、幂等、返回 `taskCount`） |
@@ -117,6 +117,9 @@
 | D8 | 执行后 | A 提示 + 跳数据列表 / B 跳提交历史页 / C 跳提交重定向页 | **A —— 提示「已提交 N 个判读任务」+ 跳数据列表**（历史页前端不存在，不可行） |
 | D9 | 权限 | A 后端放宽 / B 补菜单行 / C 只给 admin | **A —— 后端放宽**（⚠ 放宽只对「已持有该码」的角色生效；菜单表补录是数据侧另议） |
 | D10 | 与 fix-31 批量执行的关系 | A 共用 scope 存储 / B 只做行内单条 | **B —— 本任务只做行内单条执行** |
+| **D11** | **自动关联的匹配依据**（二次评审新增） | A 沿用 fix-36：前端查 `GET /icd/airplane/list` 把 `air_code`→`air_id`<br>**B 后端给 `RuleProjectResp` 加 `airCode`/`airName`，前端直接按编码匹配** | **B** —— A 需要 `icd:view`，只有 `task:view` 的用户**连规则都选不了**（= fix-36 的 B2）；B 只需 `task:view`，顺带消解 B2、修掉 fix-36 的 `pageSize:200` 漏项隐患 |
+| **D12** | **自动关联的实现形态**（二次评审新增） | A 默认工程标记（工程表加 `is_default` + 迁移 SQL）<br>**B 机型级偏好 + 记忆**（localStorage 记 `planeType → projectId`） | **B** —— 零后端改动；A 需要迁移 SQL + 标记长期维护。两者不互斥，将来可叠加优先级 |
+| **D13** | **D9 权限放宽的具体口径**（二次评审补拍） | 放宽到哪个码 | **`@ss.hasPermi('task:execute') or @ss.hasPermi('task:view')`** —— 保留 `task:execute`（要跑任务的人）；加上 `task:view`（数据列表页的用户：能读工程、能选规则，就能跑）。`template:view` 与 `ingestion:view` 不再是必须（工程列表已对 `task:view` 开放；本任务用行上的 `flightDataId`，不要求用户自己去选飞参数据） |
 
 ---
 
@@ -127,7 +130,10 @@
 - `docs/Tasks/task-02.4/{analysis,spec,tasks}.md`（analysis 已完成）
 - `docs/Tasks/task-02.4/scripts/*.java`（5 个只读 JDBC 探针，已完成）
 - 前端 `src/renderer/src/stores/ruleScopeStore.js` —— **Pinia store + localStorage 持久化**
-  （响应式读取 + 持久化兼得；键 = `dataId`；值 = `{projectId, projectName, templateIds[], generateReport}`）
+  （响应式读取 + 持久化兼得）
+  - **数据级配置**：键 = `<uid>:rule-scope:<dataId>`；值 = `{projectId, projectName, templateIds[], generateReport}`
+  - **机型级偏好**（D12）：键 = `<uid>:rule-plane-pref:<planeType>`；值 = `{projectId}`
+  - ⚠ `uid` 取当前登录用户 id（localStorage 在同一浏览器 profile 下**跨用户共享**，不加前缀会串号）
 
 ### 改动
 
@@ -152,7 +158,13 @@
 - `mapper/`：新增批量反查（或复用 `fp_flight_data` 全表建 Map；实库该表当前 1 行）
 - `submission/SubmissionRequest.java`：`ScopeType` 增加 `TEMPLATE`；`Scope` 增加 `templateId`
 - `submission/TaskSubmissionService.java`：TEMPLATE scope 的展开（按模板直取，一个模板一个任务）
-- `submission/TaskSubmissionController.java`：按 D9 放宽 `@PreAuthorize`
+- `submission/TaskSubmissionController.java`：按 **D13** 放宽为 `@ss.hasPermi('task:execute') or @ss.hasPermi('task:view')`
+
+**后端** `flight-platform-app/.../business/ruleproject/`（D11）
+
+- `controller/response/RuleProjectResp.java`：新增 `airCode` / `airName` 两个字段 + `from()` 重载（带机型信息）
+- `service/impl/RuleProjectServiceImpl.java`：`list()` 里**一次**批量查 `air_plane`
+  （`WHERE id IN (...)` ⇒ `Map<airId, {airCode, airName}>`）；`AirPlaneMapper` 已注入 ⇒ 无新依赖、无新表
 
 ### 测试改动
 
@@ -225,6 +237,34 @@
 2. D9=A：后端放宽到目标用户可达（具体放宽到哪个码由实施时结合角色现状定，并在 spec §9 记录）
 3. ⚠ 放宽**不能**让「实库 `sys_menu` 里根本没有这些码」的问题消失 ⇒ 菜单表补录是**数据侧**事项，登记到 §8
 
+### 5.9 自动关联的优先级链（D11 + D12）
+
+```
+① 数据级配置（localStorage: <uid>:rule-scope:<dataId>）存在
+      ⇒ 用它（工程 + 勾选的规则模板）
+② 否则 机型级偏好（localStorage: <uid>:rule-plane-pref:<planeType>）命中且工程仍存在
+      ⇒ 自动关联到该工程，并**预选该工程下的全部判读模板**（工程 = 该工程的规则集）
+③ 否则
+      ⇒ 回退到「让用户选一次」：左栏按 project.airCode === row.planeType 过滤，
+         用户选定工程并勾规则后确定 ⇒ 写数据级配置 + 更新机型级偏好
+```
+
+1. 写入时机：用户在**任一**数据上选定工程 ⇒ 同时写「数据级配置」与「机型级偏好」
+2. **数据级配置 > 机型级偏好**；两者都在时以数据级为准
+3. 偏好命中的工程已被删除 ⇒ 忽略偏好、**清掉该偏好**，回退 ③
+4. 数据级配置里的工程已被删除 ⇒ 提示「该工程已不存在，请重新选择」
+5. 机型编码为空（数据行没标机型）⇒ 无偏好可用 ⇒ 直接 ③
+6. **跨用户隔离**：两级键都带 `<uid>` 前缀 ⇒ 用户 A 的偏好不会套到用户 B 的数据上
+
+### 5.10 存储容量与清理（N1 / 缺口 ⑦）
+
+1. 数据级配置**条数上限**（实现侧判定：取 2000 条）⇒ 超出时淘汰**最久未使用**的
+2. **清理**：数据列表拉回后，剔除已不存在的 `dataId` 的配置（避免 ClickHouse 数据目录变动后留垃圾）
+3. 写失败（配额满 / 隐私模式）⇒ `ElMessage.warning` + **降级为内存态**（本次会话内仍可用）
+4. 读失败 / 解析失败 ⇒ 当作**无配置**，不报错、不阻断列表渲染
+5. ⚠ **与 fix-26 的口径差异**：fix-26 刻意**不落** localStorage（避免日期范围指向过期区间）；
+   本任务的数据是「配置」而非「筛选条件」，过期只会导致重新选择，不会误导操作 ⇒ 落盘。
+
 ### 5.8 F9 同步到同机型
 
 1. 修改配置后弹确认框：「是否将此次规则配置同步到其他机型的数据」（fix-34 已有文案，保留）
@@ -253,6 +293,11 @@
 | 眼验 7 | 点 ▶ 执行 | 提示「已提交 N 个判读任务」→ 跳数据列表 → 该行出现「判读中 xx% + 阶段名」 |
 | 眼验 8 | 执行前不配规则直接点 ▶ | 提示「请先在规则详情中配置规则」，不发请求 |
 | 眼验 9 | 未判读行 → 配规则 → 执行 | 走通（这是本任务的主场景） |
+| 眼验 10 | 数据 A 选工程 X → 打开**同机型**数据 B（无配置） | B 自动关联到工程 X 并预选其全部规则（β 生效） |
+| 眼验 11 | 换用户登录 → 打开同机型数据 | **不继承**上一用户的机型偏好（uid 隔离生效） |
+| 眼验 12 | 勾选 **超过 100 条**规则后提交 | 明确提示（不静默 400） |
+| 眼验 13 | 选一个**机型不匹配**的工程后提交 | 前端提前挡住并提示（不等后端报错） |
+| 眼验 14 | 删除已关联的工程后打开该行 | 提示「该工程已不存在，请重新选择」 |
 | 回归 | 判读情况列（fix-35）、规则详情弹窗左右两栏与复选树（fix-34）、数据列表筛选/分页 | 照旧 |
 
 ⚠ **必须人工眼验**：弹窗双模式、自动关联回显、同步范围这些静态检查看不出来。
@@ -271,6 +316,10 @@
 | 权限放宽后仍 403 | ⚠ 实库 `sys_menu` 无这些码 ⇒ 放宽只对已持有该码的角色生效；菜单表补录登记到 §8 |
 | 10 秒轮询覆盖行对象 | 配置按 `dataId` 存，不挂行对象 |
 | 「同步到同机型」误伤 | 只写**同 `planeType`** 且**不含本行**的其他 `dataId` |
+| **localStorage 跨用户共享**（N1） | 两级键都带 `<uid>` 前缀 |
+| **localStorage 体积**（缺口 ⑦） | 条数上限 + 淘汰最久未用 + 数据目录变动时清理 |
+| **D11 改写 fix-36 已入库的左栏过滤**（N3） | fix-36 收口后在本任务内改写（不是篡改在途改动）；spec §9 记录；fix-36 的 B2 由**其属主**关闭 |
+| **D13 权限放宽后仍 403** | 实库 `sys_menu` 无这些码 ⇒ 放宽只对已持有该码的角色生效；菜单表补录是数据侧另议（§8） |
 
 ---
 
@@ -281,6 +330,8 @@
   ⇒ 登记为将来任务（看板编号待定），本任务不代改 `sys_menu`。
 - **owner 不匹配导致提交/详情 404** —— `selectOwnedDetail` 等按 owner 过滤，与「已判读」分支同源的既有行为，本任务不扩大处理。
 - **「本次配置」是否要跨会话保留** —— D1=B 选的是 localStorage（跨会话保留）；若用户后续要求「重启归零」，改回内存态即可（store 单一入口，改动小）。
+- **fix-36 的 B2 与在途代码**（N3）—— 本任务的 D11 会连带消解 B2，但 **B2 是 fix-36 属主登记的行**，
+  按 §13.3.3 不代改 ⇒ 已在看板 §4.3 登记 B3 说明，关闭由 fix-36 属主回填。
 
 ---
 

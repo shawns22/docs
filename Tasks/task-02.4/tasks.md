@@ -1,6 +1,6 @@
 # task-02.4 任务清单：数据列表「规则详情」配置化 + 执行按钮落地
 
-> 状态：🔨 **已立项**（D1~D10 + D2-a/D2-b/D6 复核全部拍板；**F2~F10 阻塞于 fix-36 收口**，见 §0）
+> 状态：🔨 **已立项 + 二次评审修订**（D1~D10 + D2-a/D2-b/D6 复核 + **D11/D12/D13** 全部拍板；**F2~F10 阻塞于 fix-36 收口**，见 §0）
 > 范围：前端为主（数据列表页 1 文件 + 新增 1 store）+ 后端 6 文件；**不新建后端表**。
 
 ## §0 开工前基线
@@ -15,7 +15,9 @@
   - 后端 `.../business/task/mapper/`（批量反查 `fp_flight_data`）
   - 后端 `.../business/task/submission/SubmissionRequest.java`（`ScopeType.TEMPLATE`）
   - 后端 `.../business/task/submission/TaskSubmissionService.java`（TEMPLATE scope 展开）
-  - 后端 `.../business/task/submission/TaskSubmissionController.java`（权限放宽）
+  - 后端 `.../business/task/submission/TaskSubmissionController.java`（权限放宽，D13）
+  - 后端 `.../business/ruleproject/controller/response/RuleProjectResp.java`（**+`airCode`/`airName`**，D11）
+  - 后端 `.../business/ruleproject/service/impl/RuleProjectServiceImpl.java`（`list()` 一次批量查 `air_plane`，D11）
 - 禁区核对：Z1~Z7 **均不涉及**
 - **开工前置条件（fix-36）**：
   **fix-36 必须先收口**。理由：fix-36 正在改 `TaskFileManagementPage.vue`（左栏改「机型→工程」两层树），
@@ -50,12 +52,15 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F2.1 | 新建 `src/renderer/src/stores/ruleScopeStore.js` | Pinia store + localStorage 持久化 | ⬜ 待开工 |
+| F2.1 | 新建 `src/renderer/src/stores/ruleScopeStore.js` | Pinia store + localStorage 持久化（**两级键都带 `<uid>` 前缀**，N1） | ⬜ 待开工 |
 | F2.2 | 键 = `dataId`；值 = `{projectId, projectName, templateIds[], generateReport}` | 契约固定 | ⬜ 待开工 |
 | F2.3 | `templateIds` 存**模板 id**（不是树的 `TEMPLATE-<id>` key） | 提交时无需再解析 | ⬜ 待开工 |
 | F2.4 | 读失败 / 解析失败 ⇒ 当作无配置，不报错、不阻断列表渲染 | 健壮 | ⬜ 待开工 |
 | F2.5 | 写失败 ⇒ `ElMessage.warning`，降级为内存态（本次会话内仍有效） | 不阻断 | ⬜ 待开工 |
 | F2.6 | **不挂行对象**（10 秒轮询整表替换 `items`） | fix-31 的教训 | ⬜ 待开工 |
+| F2.7 | **机型级偏好**（D12）：键 `<uid>:rule-plane-pref:<planeType>` ⇒ `{projectId}` | 与数据级配置同 store | ⬜ 待开工 |
+| F2.8 | **条数上限 + 淘汰最久未用**（缺口 ⑦） | 体积可控 | ⬜ 待开工 |
+| F2.9 | **清理**：数据列表拉回后剔除已不存在的 `dataId` 的配置 | 不留垃圾 | ⬜ 待开工 |
 
 ## §3 流程 F3：入口放开 + 弹窗双模式
 
@@ -73,18 +78,23 @@
 | F3.8 | 切换工程 ⇒ 勾选清空（沿用现状） | 换工程 = 换一套规则 | ⬜ 待开工 |
 | F3.9 | 前端 `npm run lint`（改动文件） | 0 error | ⬜ 待开工 |
 
-## §4 流程 F4：自动关联 + 已配置可视化
+## §4 流程 F4：自动关联 + 已配置可视化（D11 / D12）
 
 > ⛔ 阻塞中：待 fix-36 收口后开工
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F4.1 | 打开弹窗时读该 `dataId` 的配置 | 有配置 ⇒ 回显工程 + 勾选 | ⬜ 待开工 |
-| F4.2 | 无配置 ⇒ 左栏自动过滤到该机型下的工程（复用 fix-36 成果） | D2-a=C 的「自动过滤」 | ⬜ 待开工 |
-| F4.3 | 用户选一个工程并勾规则后确定 ⇒ 写入配置 | 选一次并记住 | ⬜ 待开工 |
-| F4.4 | 缺 `icd:view` ⇒ **静默降级**，左栏空态提示「无法读取机型信息（需 icd:view 权限）」，不阻断手动切换 | fix-36 D3 同口径 | ⬜ 待开工 |
-| F4.5 | 配置的工程已不存在 ⇒ 空态提示「该工程已不存在，请重新选择」 | 健壮 | ⬜ 待开工 |
-| F4.6 | 规则详情按钮 `title` 显示「工程名 · 已选 N 条规则」 | 可视化 | ⬜ 待开工 |
+| F4.1 | 打开弹窗时读该 `dataId` 的**数据级配置** | 有配置 ⇒ 回显工程 + 勾选 | ⬜ 待开工 |
+| F4.2 | 无数据级配置 ⇒ 查**机型级偏好**（`<uid>:rule-plane-pref:<planeType>`） | 命中 ⇒ 自动关联到该工程 | ⬜ 待开工 |
+| F4.3 | 偏好命中 ⇒ **预选该工程下的全部判读模板** | 工程 = 该工程的规则集（D12） | ⬜ 待开工 |
+| F4.4 | 偏好命中但工程已删除 ⇒ 忽略偏好 + **清掉该偏好**，回退 F4.6 | 不留坏偏好 | ⬜ 待开工 |
+| F4.5 | **左栏改用 `airCode` 匹配**（D11）：`project.airCode === row.planeType`；删除 `loadAirplaneNames` / `airplanesByCode` / `airplaneLoadFailed` 与 `GET /icd/airplane/list` 依赖 | 不再需要 `icd:view` ⇒ **fix-36 的 B2 消解** | ⬜ 待开工 |
+| F4.6 | 无配置无偏好 ⇒ 回退「让用户选一次」：左栏按机型过滤 → 用户选工程并勾规则 | 原 D2-a=C 的交互 | ⬜ 待开工 |
+| F4.7 | 用户确定 ⇒ **同时**写数据级配置 + 更新机型级偏好 | 两级都写 | ⬜ 待开工 |
+| F4.8 | 机型编码为空（数据行没标机型）⇒ 无偏好可用，直接 F4.6 | 边界 | ⬜ 待开工 |
+| F4.9 | 数据级配置里的工程已不存在 ⇒ 提示「该工程已不存在，请重新选择」 | 边界 | ⬜ 待开工 |
+| F4.10 | 规则详情按钮 `title` 显示「工程名 · 已选 N 条规则」 | 可视化 | ⬜ 待开工 |
+| F4.11 | **选工程时提前校验机型一致**（缺口 ⑤）：`project.airCode !== row.planeType` ⇒ 禁用该工程并提示 | 别让用户提交完才见后端 `PreparationBlocked` | ⬜ 待开工 |
 
 ## §5 流程 F5：后端补 `flightDataId`
 
@@ -98,6 +108,9 @@
 | F5.4 | **零新增表 / 零新增接口**核对 | 只加字段 | ⬜ 待开工 |
 | F5.5 | 既有字段与判定口径一律不动 | 无回归 | ⬜ 待开工 |
 | F5.6 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ⬜ 待开工 |
+| F5.7 | **（D11）`RuleProjectResp` 加 `airCode`/`airName` + `from()` 重载** | 响应带机型编码 | ⬜ 待开工 |
+| F5.8 | **（D11）`RuleProjectServiceImpl.list()` 一次批量查 `air_plane`** | **一次**查询不是 N 次；`AirPlaneMapper` 已注入 | ⬜ 待开工 |
+| F5.9 | 后端契约测试：`/rule-projects` 响应含 `airCode` 且与 `air_plane` 一致 | 测试绿 | ⬜ 待开工 |
 
 ## §6 流程 F6：`ScopeType` 加 `TEMPLATE`
 
@@ -133,7 +146,7 @@
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
 | F8.1 | 确认提交端点当前三权限的实际可达范围 | —— | ⬜ 待开工 |
-| F8.2 | 按 D9=A 放宽（放宽到哪个码由实施时结合角色现状定，spec §9 记录） | 目标用户可达 | ⬜ 待开工 |
+| F8.2 | 按 **D13** 放宽为 `@ss.hasPermi('task:execute') or @ss.hasPermi('task:view')` | 目标用户可达 | ⬜ 待开工 |
 | F8.3 | 写端点权限**只放宽提交端点**，不顺带动其它端点 | 不放宽过头 | ⬜ 待开工 |
 | F8.4 | 契约测试覆盖：放宽后的权限集可提交、无权限集仍 403 | 测试绿 | ⬜ 待开工 |
 
@@ -156,7 +169,7 @@
 |---|---|---|---|
 | F10.1 | 后端 `mvn compile` + `mvn test`（先记基线，存量红不算本任务引入） | 本任务相关全绿 | ⬜ 待开工 |
 | F10.2 | 前端 `npm run lint` + `npm run build` | 0 error / EXIT=0 | ⬜ 待开工 |
-| F10.3 | 人工眼验 9 项（spec §6） | 全过 | ⬜ 待开工 |
+| F10.3 | 人工眼验 **14** 项（spec §6） | 全过 | ⬜ 待开工 |
 | F10.4 | 回归：判读情况列（fix-35）/ 规则详情弹窗两栏与复选树（fix-34）/ 筛选分页 | 照旧 | ⬜ 待开工 |
 | F10.5 | `git status` 核对范围与 spec §4 一致 + **双仓提交** + 文档回填 + 看板 §4.1 → §2 | 铁律：看板与文档同批 | ⬜ 待开工 |
 
@@ -216,3 +229,14 @@
   - 用户澄清 D2 时**重新定义了「规则详情」语义**（查看/配置双模式、任何数据可查看、判读中只读、
     入库后按机型自动关联、改完提示同步同机型）⇒ analysis 与 spec 据此重写
   - D1~D10 + D2-a/D2-b/D6 复核**全部拍板** ⇒ 写 analysis / spec / tasks + 看板 §4.1 行，**代码零改动**
+- 2026-12-04：**二次评审 + 方案修订**（用户采纳评审建议）：
+  - **修订 ①（D11）**：`RuleProjectResp` 加 `airCode`/`airName`，前端改按 `project.airCode === row.planeType` 匹配
+    ⇒ **不再调 `GET /icd/airplane/list`（`icd:view`）** ⇒ 只有 `task:view` 的用户也能用
+    ⇒ **fix-36 的 B2 随之消解**；顺带修掉 fix-36 硬编码 `pageSize:200` 的漏项隐患
+    ⇒ 后端成本：`list()` 加**一次** `air_plane` 批量查询（`AirPlaneMapper` 已注入，无新依赖、无新表）
+  - **修订 ②（D12）**：自动关联改为「机型级偏好 + 记忆」⇒ 同机型其他数据自动命中上次用的工程并预选其全部规则；
+    仍保留「选一次并记住」作兜底
+  - **补拍 D13**：权限放宽口径定为 `task:execute` 或 `task:view` 命中其一
+  - 二次评审新发现 5 条（N1~N5）+ 合并 8 条实现缺口（③~⑩）⇒ 已补进 spec §5/§6/§7/§8
+  - ⚠ N3：fix-36 的 `docs/Fixs/fix-36/` 与其在途代码属他人领地 ⇒ **不代改**；
+    后端 `airCode` 本任务做，前端改写等 fix-36 收口后在本任务内做；B2 由其属主关闭
