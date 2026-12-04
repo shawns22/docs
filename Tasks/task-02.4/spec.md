@@ -337,4 +337,66 @@
 
 ## §9 实施后差异
 
-> **尚未实施**（§0b 阻塞于 fix-36 收口）。本节待 F2~F10 完成后回填。
+> 2026-12-04 实施完成（fix-36 已收口，阻塞解除），用户实测功能通过。
+
+### 9.1 后端改动（11 文件 + 1 新文件）
+
+| 文件 | 改动 | 对应 |
+|---|---|---|
+| `.../icd/mapper/AirPlaneMapper.java` + `mapper/icd/AirPlaneMapper.xml` | 新增 `selectAirPlanesByIds`（按主键批量查机型） | D11 |
+| `.../ruleproject/controller/response/RuleProjectResp.java` | 加 `airCode` / `airName` 字段 + `from(project, airPlane)` 重载 | D11 |
+| `.../ruleproject/service/impl/RuleProjectServiceImpl.java` | `list()` 里**一次**批量查 `air_plane`（`airPlanesById()`，按去重 air_id） | D11 |
+| `.../task/controller/response/TaskFileItem.java` | 加 `Long flightDataId` | F5 |
+| `.../task/mapper/TaskFileJudgeMapper.java` + `mapper/task/TaskFileJudgeMapper.xml` | 新增 `selectFlightDataIds`（`fp_flight_data.external_data_id` → `flight_data_id`） | F5 |
+| `.../task/mapper/dto/FlightDataIdRow.java`（**新建**） | 外部 id ↔ 本地 id 的行 DTO | F5 |
+| `.../task/service/TaskFileQueryService.java` | `page()` 回填 `flightDataId`；`flightDataIdsByDataId()` 批量反查（**分批 500**） | F5 |
+| `.../task/submission/SubmissionRequest.java` | `ScopeType` 增 `TEMPLATE`；`Scope` 增 `templateId` | F6 |
+| `.../task/submission/TaskSubmissionService.java` | TEMPLATE scope 展开：模板反查工程 → 并入候选 → **一个模板一个任务**；`normalize()` 的 id 互斥校验与排序键适配第三种类型 | F6 |
+| `.../task/submission/TaskSubmissionController.java` | preview / submit 放宽为 `task:execute` **or** `task:view` | D13 / F8 |
+| `test/.../ruleproject/RuleProjectDamengIT.java` | 3 处 `Scope` 构造器补 `templateId` 参数 | 编译适配 |
+
+⚠ **未新增错误码**（Z5 禁区：错误码台账与代码逐条一致，加码不账会让契约测试由绿转红）——
+模板不可用等情形一律用既有的 `PreparationBlocked`。
+
+### 9.2 前端改动（2 文件 + 1 新文件）
+
+| 文件 | 改动 | 对应 |
+|---|---|---|
+| `stores/ruleScopeStore.js`（**新建**） | 两级存储：数据级配置 `fp-rule-scope:<uid>:<dataId>`、机型级偏好 `fp-rule-plane-pref:<uid>:<planeType>`；uid 隔离、条数上限 2000 + 淘汰最久未用、读写失败降级内存态、`uid` 变化时重新 hydrate | F2 / D12 |
+| `stores/index.js` | 导出新 store | F2 |
+| `pages/task/TaskFileManagementPage.vue` | ① 规则详情列去掉两道闸、显示**已关联的工程名**；② 弹窗拆「查看 / 修改」双模式（查看模式：树与开关禁用、只能「修改配置」/「关闭」，**判读中强制只读**）；③ 机型过滤改用 `project.airCode`（**不再调 `GET /icd/airplane/list`**）；④ 自动关联（数据级配置 → 机型级偏好 → 让用户选一次）；⑤ ▶ 执行接提交链路；⑥ 同步到同机型 | F3 / F4 / T7 / F9 |
+
+### 9.3 实施中修正的 5 处（与 §5 契约的偏差）
+
+| # | 偏差 | 原因 |
+|---|---|---|
+| 1 | **取消「按数据存在性」的 prune**（§5.10 第 2 条） | `/task-files/page` 是**服务端分页**，只返回**当前页**的 items ⇒ 用它判断「哪些数据还在」会把其它页的配置全删掉。体积只靠**条数上限 + 淘汰最久未用**控制 |
+| 2 | **缺口⑤（机型一致性提前挡）不再单独实现** | D11 之后左栏**只列该机型下的工程**（按 `airCode` 过滤）⇒ 用户根本选不到别的机型的工程，天然满足 |
+| 3 | **执行成功后把「处理状态」筛选切回「全部」**（缺口⑧） | 筛选停在「已判读」时，新提交任务的数据行会被挡住，看不到「判读中」。只动这一项，机型/机号/日期等筛选保留 |
+| 4 | **「同步到同机型」的范围 = 当前列表已加载的数据**（缺口⑨） | 同上，服务端分页拿不到跨页数据 ⇒ 提示语如实写「当前列表中同机型的 N 份数据」，不谎报 |
+| 5 | **「同步到其他机型」是同步*配置*，不是同步*执行*** | 同步执行会一次产生 M×N 个任务，属另一个工作项 |
+
+### 9.4 实施中自查出的 3 个真 bug（已修）
+
+| # | bug | 后果 | 修法 |
+|---|---|---|---|
+| 1 | **`userInfo.id` 恒为空** —— RuoYi 的 `/getInfo` 返回的用户对象里 id 字段叫 **`userId`** | uid 退化成 `'anonymous'` ⇒ **所有用户共享同一批配置**（跨用户串号） | 改用 `userInfo.userId \|\| userInfo.id` |
+| 2 | **uid 晚于页面加载到位** | 用 `'anonymous'` 的键读写，随后真实 uid 到位又读不到之前那批配置 | store 内 `watch(uid)` ⇒ 清缓存后重新 hydrate |
+| 3 | **模板里调 `getScope` 会在渲染期写响应式对象** | 多触发一轮重渲染 | 读路径改为「只读非响应式 cache」，响应式 `scopes` 只在写路径更新；页面 `onMounted` 调 `hydrate()` 预载 |
+
+另修两处工程性问题：脚本写入把文件转成 **CRLF**（仓库是 LF、prettier 要求 LF ⇒ 2817 个 `Delete ␍` warning），已全部回滚为 LF；
+`IN (...)` 一次性带上万个参数（数据文件是 ClickHouse 全表）⇒ **分批 500**。
+
+### 9.5 验证结果（2026-12-04）
+
+| 项 | 命令 / 做法 | 结果 |
+|---|---|---|
+| 后端编译 | `mvn -o -pl flight-platform-app -am compile` | **BUILD SUCCESS**（EXIT=0） |
+| 后端全量测试 | `mvn -pl flight-platform-app -am test -Dspring.data.redis.port=6379` | **77 run / 0 failures / 0 errors / 1 skipped**（BUILD SUCCESS），含 `RuleProjectRbacTest` 2/2、`TaskSubmissionTreeTest` 4/4 |
+| 前端 lint（改动文件） | `npx eslint` 三个改动文件 | **0 problems**（EXIT=0） |
+| 前端 lint（全仓） | `npm run lint` | 280 problems（**4 errors, 276 warnings**）；4 个 error 全在**无关文件**（`data/icd/treeContextMenu.js` ×3、`RuleProjectWorkspace.vue` ×3、`TemplateConditionProperties.vue` ×1）⇒ **本任务零新增 error** |
+| 前端构建 | `npm run build` | **EXIT=0** |
+| **人工眼验** | spec §6 的 14 项 | ✅ **用户实测「功能没问题」**（2026-12-04） |
+
+⚠ 眼验时需**重启后端**（改了 `RuleProjectResp` / `TaskFileItem` / `ScopeType` / 提交端点权限）。
+⚠ 4 个 lint error 中 `RuleProjectWorkspace.vue` 的 3 个来自 2026-12-04 `f1852a5`（eliot 的提交），**非本任务引入**。

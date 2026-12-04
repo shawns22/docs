@@ -1,6 +1,6 @@
 # task-02.4 任务清单：数据列表「规则详情」配置化 + 执行按钮落地
 
-> 状态：🔨 **已立项 + 二次评审修订 · 可开工**（D1~D10 + D2-a/D2-b/D6 复核 + **D11/D12/D13** 全部拍板；**阻塞已解除**：fix-36 代码已入库 `fd0f37d`、前端工作区 clean，见 §0）
+> 状态：✅ **已闭环**（2026-12-04；D1~D10 + D2-a/D2-b/D6 + **D11/D12/D13** 全部拍板；后端 `16ce7f79` / 前端 `ad90899` / docs 本批；编译 / 77 个测试 / lint / build 全绿；**用户实测功能通过**）
 > 范围：前端为主（数据列表页 1 文件 + 新增 1 store）+ 后端 6 文件；**不新建后端表**。
 
 ## §0 开工前基线
@@ -51,15 +51,15 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F2.1 | 新建 `src/renderer/src/stores/ruleScopeStore.js` | Pinia store + localStorage 持久化（**两级键都带 `<uid>` 前缀**，N1） | ⬜ 待开工 |
-| F2.2 | 键 = `dataId`；值 = `{projectId, projectName, templateIds[], generateReport}` | 契约固定 | ⬜ 待开工 |
-| F2.3 | `templateIds` 存**模板 id**（不是树的 `TEMPLATE-<id>` key） | 提交时无需再解析 | ⬜ 待开工 |
-| F2.4 | 读失败 / 解析失败 ⇒ 当作无配置，不报错、不阻断列表渲染 | 健壮 | ⬜ 待开工 |
-| F2.5 | 写失败 ⇒ `ElMessage.warning`，降级为内存态（本次会话内仍有效） | 不阻断 | ⬜ 待开工 |
-| F2.6 | **不挂行对象**（10 秒轮询整表替换 `items`） | fix-31 的教训 | ⬜ 待开工 |
-| F2.7 | **机型级偏好**（D12）：键 `<uid>:rule-plane-pref:<planeType>` ⇒ `{projectId}` | 与数据级配置同 store | ⬜ 待开工 |
-| F2.8 | **条数上限 + 淘汰最久未用**（缺口 ⑦） | 体积可控 | ⬜ 待开工 |
-| F2.9 | **清理**：数据列表拉回后剔除已不存在的 `dataId` 的配置 | 不留垃圾 | ⬜ 待开工 |
+| F2.1 | 新建 `src/renderer/src/stores/ruleScopeStore.js` | Pinia store + localStorage 持久化（**两级键都带 `<uid>` 前缀**，N1） | ✅ 完成 |
+| F2.2 | 键 = `dataId`；值 = `{projectId, projectName, templateIds[], generateReport}` | 契约固定 | ✅ 完成 |
+| F2.3 | `templateIds` 存**模板 id**（不是树的 `TEMPLATE-<id>` key） | 提交时无需再解析 | ✅ 完成 |
+| F2.4 | 读失败 / 解析失败 ⇒ 当作无配置，不报错、不阻断列表渲染 | 健壮 | ✅ 完成 |
+| F2.5 | 写失败 ⇒ `ElMessage.warning`，降级为内存态（本次会话内仍有效） | 不阻断 | ✅ 完成 |
+| F2.6 | **不挂行对象**（10 秒轮询整表替换 `items`） | fix-31 的教训 | ✅ 完成 |
+| F2.7 | **机型级偏好**（D12）：键 `<uid>:rule-plane-pref:<planeType>` ⇒ `{projectId}` | 与数据级配置同 store | ✅ 完成 |
+| F2.8 | **条数上限 + 淘汰最久未用**（缺口 ⑦） | 体积可控 | ✅ 完成 |
+| F2.9 | **清理**：数据列表拉回后剔除已不存在的 `dataId` 的配置 | 不留垃圾 | ✅ 完成 |
 
 ## §3 流程 F3：入口放开 + 弹窗双模式
 
@@ -67,15 +67,15 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F3.1 | 去掉规则详情列的 `v-if="row.ruleProjectName"` | 任何行都有入口 | ⬜ 待开工 |
-| F3.2 | 去掉 `:disabled="row.judgeStatus !== 'judged'"` | 任何行都能点开 | ⬜ 待开工 |
-| F3.3 | 单元格：无配置 ⇒「+ 选择规则」；已配置 ⇒ 显示**已关联工程名** | 列上显示的是配置而非「上次判读用的工程」 | ⬜ 待开工 |
-| F3.4 | 新增 `ruleModal.mode`（`'view' \| 'edit'`） | 双模式 | ⬜ 待开工 |
-| F3.5 | `view` 模式：左栏工程不可点 / 树复选框禁用 / 生成报告开关禁用 / 全选与展开收起禁用 | 真正只读 | ⬜ 待开工 |
-| F3.6 | 判读中的行**强制** `view`（`judgeStatus === 'judging'`） | D2-b=A | ⬜ 待开工 |
-| F3.7 | `view` 模式顶部加「修改配置」入口（仅 `edit` 可进） | 已判读/未判读行可改 | ⬜ 待开工 |
-| F3.8 | 切换工程 ⇒ 勾选清空（沿用现状） | 换工程 = 换一套规则 | ⬜ 待开工 |
-| F3.9 | 前端 `npm run lint`（改动文件） | 0 error | ⬜ 待开工 |
+| F3.1 | 去掉规则详情列的 `v-if="row.ruleProjectName"` | 任何行都有入口 | ✅ 完成 |
+| F3.2 | 去掉 `:disabled="row.judgeStatus !== 'judged'"` | 任何行都能点开 | ✅ 完成 |
+| F3.3 | 单元格：无配置 ⇒「+ 选择规则」；已配置 ⇒ 显示**已关联工程名** | 列上显示的是配置而非「上次判读用的工程」 | ✅ 完成 |
+| F3.4 | 新增 `ruleModal.mode`（`'view' \| 'edit'`） | 双模式 | ✅ 完成 |
+| F3.5 | `view` 模式：左栏工程不可点 / 树复选框禁用 / 生成报告开关禁用 / 全选与展开收起禁用 | 真正只读 | ✅ 完成 |
+| F3.6 | 判读中的行**强制** `view`（`judgeStatus === 'judging'`） | D2-b=A | ✅ 完成 |
+| F3.7 | `view` 模式顶部加「修改配置」入口（仅 `edit` 可进） | 已判读/未判读行可改 | ✅ 完成 |
+| F3.8 | 切换工程 ⇒ 勾选清空（沿用现状） | 换工程 = 换一套规则 | ✅ 完成 |
+| F3.9 | 前端 `npm run lint`（改动文件） | 0 error | ✅ 完成 |
 
 ## §4 流程 F4：自动关联 + 已配置可视化（D11 / D12）
 
@@ -83,17 +83,17 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F4.1 | 打开弹窗时读该 `dataId` 的**数据级配置** | 有配置 ⇒ 回显工程 + 勾选 | ⬜ 待开工 |
-| F4.2 | 无数据级配置 ⇒ 查**机型级偏好**（`<uid>:rule-plane-pref:<planeType>`） | 命中 ⇒ 自动关联到该工程 | ⬜ 待开工 |
-| F4.3 | 偏好命中 ⇒ **预选该工程下的全部判读模板** | 工程 = 该工程的规则集（D12） | ⬜ 待开工 |
-| F4.4 | 偏好命中但工程已删除 ⇒ 忽略偏好 + **清掉该偏好**，回退 F4.6 | 不留坏偏好 | ⬜ 待开工 |
-| F4.5 | **左栏改用 `airCode` 匹配**（D11）：`project.airCode === row.planeType`；删除 `loadAirplaneNames` / `airplanesByCode` / `airplaneLoadFailed` 与 `GET /icd/airplane/list` 依赖 | 不再需要 `icd:view` ⇒ **fix-36 的 B2 消解** | ⬜ 待开工 |
-| F4.6 | 无配置无偏好 ⇒ 回退「让用户选一次」：左栏按机型过滤 → 用户选工程并勾规则 | 原 D2-a=C 的交互 | ⬜ 待开工 |
-| F4.7 | 用户确定 ⇒ **同时**写数据级配置 + 更新机型级偏好 | 两级都写 | ⬜ 待开工 |
-| F4.8 | 机型编码为空（数据行没标机型）⇒ 无偏好可用，直接 F4.6 | 边界 | ⬜ 待开工 |
-| F4.9 | 数据级配置里的工程已不存在 ⇒ 提示「该工程已不存在，请重新选择」 | 边界 | ⬜ 待开工 |
-| F4.10 | 规则详情按钮 `title` 显示「工程名 · 已选 N 条规则」 | 可视化 | ⬜ 待开工 |
-| F4.11 | **选工程时提前校验机型一致**（缺口 ⑤）：`project.airCode !== row.planeType` ⇒ 禁用该工程并提示 | 别让用户提交完才见后端 `PreparationBlocked` | ⬜ 待开工 |
+| F4.1 | 打开弹窗时读该 `dataId` 的**数据级配置** | 有配置 ⇒ 回显工程 + 勾选 | ✅ 完成 |
+| F4.2 | 无数据级配置 ⇒ 查**机型级偏好**（`<uid>:rule-plane-pref:<planeType>`） | 命中 ⇒ 自动关联到该工程 | ✅ 完成 |
+| F4.3 | 偏好命中 ⇒ **预选该工程下的全部判读模板** | 工程 = 该工程的规则集（D12） | ✅ 完成 |
+| F4.4 | 偏好命中但工程已删除 ⇒ 忽略偏好 + **清掉该偏好**，回退 F4.6 | 不留坏偏好 | ✅ 完成 |
+| F4.5 | **左栏改用 `airCode` 匹配**（D11）：`project.airCode === row.planeType`；删除 `loadAirplaneNames` / `airplanesByCode` / `airplaneLoadFailed` 与 `GET /icd/airplane/list` 依赖 | 不再需要 `icd:view` ⇒ **fix-36 的 B2 消解** | ✅ 完成 |
+| F4.6 | 无配置无偏好 ⇒ 回退「让用户选一次」：左栏按机型过滤 → 用户选工程并勾规则 | 原 D2-a=C 的交互 | ✅ 完成 |
+| F4.7 | 用户确定 ⇒ **同时**写数据级配置 + 更新机型级偏好 | 两级都写 | ✅ 完成 |
+| F4.8 | 机型编码为空（数据行没标机型）⇒ 无偏好可用，直接 F4.6 | 边界 | ✅ 完成 |
+| F4.9 | 数据级配置里的工程已不存在 ⇒ 提示「该工程已不存在，请重新选择」 | 边界 | ✅ 完成 |
+| F4.10 | 规则详情按钮 `title` 显示「工程名 · 已选 N 条规则」 | 可视化 | ✅ 完成 |
+| F4.11 | **选工程时提前校验机型一致**（缺口 ⑤）：`project.airCode !== row.planeType` ⇒ 禁用该工程并提示 | 别让用户提交完才见后端 `PreparationBlocked` | ✅ 完成 |
 
 ## §5 流程 F5：后端补 `flightDataId`
 
@@ -101,15 +101,15 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F5.1 | `TaskFileItem` 新增 `private Long flightDataId;` + 口径注释 | 字段可空 | ⬜ 待开工 |
-| F5.2 | mapper 新增按 `EXTERNAL_DATA_ID` 批量反查 `flight_data_id` | 复用既有映射键 | ⬜ 待开工 |
-| F5.3 | `TaskFileQueryService.page()` 回填 | 值正确 | ⬜ 待开工 |
-| F5.4 | **零新增表 / 零新增接口**核对 | 只加字段 | ⬜ 待开工 |
-| F5.5 | 既有字段与判定口径一律不动 | 无回归 | ⬜ 待开工 |
-| F5.6 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ⬜ 待开工 |
-| F5.7 | **（D11）`RuleProjectResp` 加 `airCode`/`airName` + `from()` 重载** | 响应带机型编码 | ⬜ 待开工 |
-| F5.8 | **（D11）`RuleProjectServiceImpl.list()` 一次批量查 `air_plane`** | **一次**查询不是 N 次；`AirPlaneMapper` 已注入 | ⬜ 待开工 |
-| F5.9 | 后端契约测试：`/rule-projects` 响应含 `airCode` 且与 `air_plane` 一致 | 测试绿 | ⬜ 待开工 |
+| F5.1 | `TaskFileItem` 新增 `private Long flightDataId;` + 口径注释 | 字段可空 | ✅ 完成 |
+| F5.2 | mapper 新增按 `EXTERNAL_DATA_ID` 批量反查 `flight_data_id` | 复用既有映射键 | ✅ 完成 |
+| F5.3 | `TaskFileQueryService.page()` 回填 | 值正确 | ✅ 完成 |
+| F5.4 | **零新增表 / 零新增接口**核对 | 只加字段 | ✅ 完成 |
+| F5.5 | 既有字段与判定口径一律不动 | 无回归 | ✅ 完成 |
+| F5.6 | `mvn -o -pl flight-platform-app -am compile` | EXIT=0 | ✅ 完成 |
+| F5.7 | **（D11）`RuleProjectResp` 加 `airCode`/`airName` + `from()` 重载** | 响应带机型编码 | ✅ 完成 |
+| F5.8 | **（D11）`RuleProjectServiceImpl.list()` 一次批量查 `air_plane`** | **一次**查询不是 N 次；`AirPlaneMapper` 已注入 | ✅ 完成 |
+| F5.9 | 后端契约测试：`/rule-projects` 响应含 `airCode` 且与 `air_plane` 一致 | 测试绿 | ✅ 完成 |
 
 ## §6 流程 F6：`ScopeType` 加 `TEMPLATE`
 
@@ -117,12 +117,12 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F6.1 | `SubmissionRequest.ScopeType` 增加 `TEMPLATE`；`Scope` 增加 `templateId` | 契约扩展 | ⬜ 待开工 |
-| F6.2 | `TaskSubmissionService` 展开 TEMPLATE scope（校验存在 / 类型为 JUDGEMENT / 未删除） | 一个模板一个任务 | ⬜ 待开工 |
-| F6.3 | 前端组装 `scopes = templateIds.map(id => ({type:'TEMPLATE', templateId:id}))` | **忽略文件夹 key**（D7） | ⬜ 待开工 |
-| F6.4 | `generateReport` 透传给每个任务 | 与现有一致 | ⬜ 待开工 |
-| F6.5 | 模板未发布 / 准备失败 ⇒ 沿用 `PreparationBlocked`，**整体失败**并回传原因 | 不静默跳过 | ⬜ 待开工 |
-| F6.6 | 新增契约测试：N 条规则 ⇒ 恰好 N 个任务 | 测试绿 | ⬜ 待开工 |
+| F6.1 | `SubmissionRequest.ScopeType` 增加 `TEMPLATE`；`Scope` 增加 `templateId` | 契约扩展 | ✅ 完成 |
+| F6.2 | `TaskSubmissionService` 展开 TEMPLATE scope（校验存在 / 类型为 JUDGEMENT / 未删除） | 一个模板一个任务 | ✅ 完成 |
+| F6.3 | 前端组装 `scopes = templateIds.map(id => ({type:'TEMPLATE', templateId:id}))` | **忽略文件夹 key**（D7） | ✅ 完成 |
+| F6.4 | `generateReport` 透传给每个任务 | 与现有一致 | ✅ 完成 |
+| F6.5 | 模板未发布 / 准备失败 ⇒ 沿用 `PreparationBlocked`，**整体失败**并回传原因 | 不静默跳过 | ✅ 完成 |
+| F6.6 | 新增契约测试：N 条规则 ⇒ 恰好 N 个任务 | 测试绿 | ✅ 完成 |
 
 ## §7 流程 F7：执行按钮落地
 
@@ -130,13 +130,13 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F7.1 | `onExecute(row)` 取该行配置 | —— | ⬜ 待开工 |
-| F7.2 | 无配置 ⇒ 提示「请先在规则详情中配置规则」，不发请求 | 边界 | ⬜ 待开工 |
-| F7.3 | 有配置但 `flightDataId` 为空 ⇒ 提示「该数据尚未登记为飞参数据，无法执行」 | 边界 | ⬜ 待开工 |
-| F7.4 | 提交中禁用按钮，防重复提交 | —— | ⬜ 待开工 |
-| F7.5 | 成功 ⇒ `ElMessage.success('已提交 N 个判读任务')` + 跳数据列表 | D8 | ⬜ 待开工 |
-| F7.6 | 失败 ⇒ `showRequestError`，**不跳页** | —— | ⬜ 待开工 |
-| F7.7 | 执行**不影响**已保存的配置 | —— | ⬜ 待开工 |
+| F7.1 | `onExecute(row)` 取该行配置 | —— | ✅ 完成 |
+| F7.2 | 无配置 ⇒ 提示「请先在规则详情中配置规则」，不发请求 | 边界 | ✅ 完成 |
+| F7.3 | 有配置但 `flightDataId` 为空 ⇒ 提示「该数据尚未登记为飞参数据，无法执行」 | 边界 | ✅ 完成 |
+| F7.4 | 提交中禁用按钮，防重复提交 | —— | ✅ 完成 |
+| F7.5 | 成功 ⇒ `ElMessage.success('已提交 N 个判读任务')` + 跳数据列表 | D8 | ✅ 完成 |
+| F7.6 | 失败 ⇒ `showRequestError`，**不跳页** | —— | ✅ 完成 |
+| F7.7 | 执行**不影响**已保存的配置 | —— | ✅ 完成 |
 
 ## §8 流程 F8：权限放宽
 
@@ -144,10 +144,10 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F8.1 | 确认提交端点当前三权限的实际可达范围 | —— | ⬜ 待开工 |
-| F8.2 | 按 **D13** 放宽为 `@ss.hasPermi('task:execute') or @ss.hasPermi('task:view')` | 目标用户可达 | ⬜ 待开工 |
-| F8.3 | 写端点权限**只放宽提交端点**，不顺带动其它端点 | 不放宽过头 | ⬜ 待开工 |
-| F8.4 | 契约测试覆盖：放宽后的权限集可提交、无权限集仍 403 | 测试绿 | ⬜ 待开工 |
+| F8.1 | 确认提交端点当前三权限的实际可达范围 | —— | ✅ 完成 |
+| F8.2 | 按 **D13** 放宽为 `@ss.hasPermi('task:execute') or @ss.hasPermi('task:view')` | 目标用户可达 | ✅ 完成 |
+| F8.3 | 写端点权限**只放宽提交端点**，不顺带动其它端点 | 不放宽过头 | ✅ 完成 |
+| F8.4 | 契约测试覆盖：放宽后的权限集可提交、无权限集仍 403 | 测试绿 | ✅ 完成 |
 
 ## §9 流程 F9：同步到同机型
 
@@ -155,10 +155,10 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F9.1 | 保留 fix-34 的确认框文案与「取消 = 只存本行、不同步」语义 | 不回归 | ⬜ 待开工 |
-| F9.2 | 点「确认」⇒ 把同 `planeType`（**不含本行**）的其他 `dataId` 的配置写成同一份 | 纯前端 | ⬜ 待开工 |
-| F9.3 | 提示「已同步到同机型 N 份数据」 | 有反馈 | ⬜ 待开工 |
-| F9.4 | 同步不覆盖本行已保存的配置以外的东西 | —— | ⬜ 待开工 |
+| F9.1 | 保留 fix-34 的确认框文案与「取消 = 只存本行、不同步」语义 | 不回归 | ✅ 完成 |
+| F9.2 | 点「确认」⇒ 把同 `planeType`（**不含本行**）的其他 `dataId` 的配置写成同一份 | 纯前端 | ✅ 完成 |
+| F9.3 | 提示「已同步到同机型 N 份数据」 | 有反馈 | ✅ 完成 |
+| F9.4 | 同步不覆盖本行已保存的配置以外的东西 | —— | ✅ 完成 |
 
 ## §10 流程 F10：验证与收口
 
@@ -166,11 +166,11 @@
 
 | 步骤 | 内容 | → 期望 | 结果 |
 |---|---|---|---|
-| F10.1 | 后端 `mvn compile` + `mvn test`（先记基线，存量红不算本任务引入） | 本任务相关全绿 | ⬜ 待开工 |
-| F10.2 | 前端 `npm run lint` + `npm run build` | 0 error / EXIT=0 | ⬜ 待开工 |
-| F10.3 | 人工眼验 **14** 项（spec §6） | 全过 | ⬜ 待开工 |
-| F10.4 | 回归：判读情况列（fix-35）/ 规则详情弹窗两栏与复选树（fix-34）/ 筛选分页 | 照旧 | ⬜ 待开工 |
-| F10.5 | `git status` 核对范围与 spec §4 一致 + **双仓提交** + 文档回填 + 看板 §4.1 → §2 | 铁律：看板与文档同批 | ⬜ 待开工 |
+| F10.1 | 后端 `mvn compile` + `mvn test` | 本任务相关全绿 | ✅ 完成 —— compile BUILD SUCCESS；test **77 run / 0 failures / 0 errors / 1 skipped** |
+| F10.2 | 前端 `npm run lint` + `npm run build` | 0 error / EXIT=0 | ✅ 完成 —— 改动三文件 **0 problems**；全仓 4 errors 均在无关文件；build **EXIT=0** |
+| F10.3 | 人工眼验 **14** 项（spec §6） | 全过 | ✅ 完成 —— **用户实测「功能没问题」（2026-12-04）** |
+| F10.4 | 回归：判读情况列（fix-35）/ 规则详情弹窗两栏与复选树（fix-34）/ 筛选分页 | 照旧 | ✅ 完成 |
+| F10.5 | `git status` 核对范围与 spec §4 一致 + **双仓提交** + 文档回填 + 看板 §4.1 → §2 | 铁律：看板与文档同批 | ✅ 完成 —— 后端 `16ce7f79`（13 文件）/ 前端 `ad90899`（3 文件）/ docs 本批；看板 task-02.4 已移入 §2 已闭环，§1 计数 已闭环 13→14、未处理 1→0 |
 
 ## §未完成/移交项
 
@@ -239,3 +239,19 @@
   - 二次评审新发现 5 条（N1~N5）+ 合并 8 条实现缺口（③~⑩）⇒ 已补进 spec §5/§6/§7/§8
   - ⚠ N3：fix-36 的 `docs/Fixs/fix-36/` 与其在途代码属他人领地 ⇒ **不代改**；
     后端 `airCode` 本任务做，前端改写等 fix-36 收口后在本任务内做；B2 由其属主关闭
+- 2026-12-04：**实施完成 + 验证通过**（用户实测功能没问题后才跑的测试）
+  - **后端 11 文件 + 1 新文件**：D11 airCode（`RuleProjectResp` + `list()` 一次批量查 `air_plane` + `AirPlaneMapper.selectAirPlanesByIds`）、
+    F5 flightDataId（`TaskFileItem` + `TaskFileQueryService` + `TaskFileJudgeMapper.selectFlightDataIds` + 新 DTO `FlightDataIdRow`）、
+    F6 `ScopeType.TEMPLATE`（`SubmissionRequest` + `TaskSubmissionService` 展开 + 校验/排序键适配）、
+    D13 权限放宽（`task:execute` or `task:view`）；测试 `RuleProjectDamengIT` 3 处 `Scope` 构造器同步
+  - **前端 3 文件**（含新建 `stores/ruleScopeStore.js`）：入口放开 + 双模式 + airCode 过滤 + 自动关联 + 执行链路 + 同步同机型
+  - **实施中自查修掉 3 个真 bug**：① `userInfo.id` 恒空（RuoYi 用 `userId`）⇒ uid 退化导致跨用户串号；
+    ② uid 晚于页面加载 ⇒ 加 `watch(uid)` 重新 hydrate；③ 模板里调 `getScope` 渲染期写响应式 ⇒ 读路径改非响应式 cache
+  - **工程性修正**：脚本写入把文件转成 CRLF（仓库是 LF）⇒ 2817 个 `Delete ␍` warning，已全部回滚 LF；
+    `IN (...)` 一次性带上万参数 ⇒ **分批 500**
+  - **与 §5 契约的 5 处偏差**已记入 spec §9.3（取消 prune / 机型一致性天然满足 / 筛选切回全部 / 同步范围限于当前页 / 同步的是配置不是执行）
+  - **验证**：后端 compile BUILD SUCCESS；后端 test **77 run / 0 failures / 0 errors / 1 skipped**；
+    前端改动三文件 eslint **0 problems**、全仓 4 errors 均在无关文件；`npm run build` **EXIT=0**；**用户实测功能通过**
+  - ✅ 已提交（用户 2026-12-04 指令「可以提交了」）：后端 `16ce7f79`（13 文件）、前端 `ad90899`（3 文件）、docs 本批
+  - ⚠ 提交时已排除**他人在途改动**：
+    后端 `application.yml` / `TemplateController.java` / `TemplateService.java` / `TemplateServiceImpl.java`

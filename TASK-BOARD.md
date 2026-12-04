@@ -10,9 +10,9 @@
 
 | 项 | 数量 |
 |---|---|
-| ✅ 已闭环任务 | **13** |
+| ✅ 已闭环任务 | **14** |
 | 🚧 执行中任务 | **1** |
-| ⬜ 未处理任务 | **1** |
+| ⬜ 未处理任务 | **0** |
 | 📌 待修问题（已登记） | **5** |
 | ❓ 待答复开放问题 | **3** |
 | 📄 已归档闭环问题 | **31** |
@@ -38,6 +38,7 @@
 | task-02.1 | 模板管理界面优化：规则工程树头部重排 + 模板多标签 + 树跟随定位 | 2026-12-01 | 前端 b0345a8 | docs/Tasks/task-02.1/ | 多标签常驻不丢草稿；展开/收起预加载懒加载工程树；定位对齐 ICD fix-19 跟随开关；标签最短宽度 80px；build EXIT=0，眼验通过 |
 | task-01.11 | 数据详情页：补「返回列表」入口（左树标题栏）+ 右区改模板多标签（参考规则列表，仅激活标签轮询） | 2026-12-02 | 前端 dce41fd + docs 本批 | docs/Tasks/task-01.11/ | 返回入口原为死分支（内容组件 `v-if="!embedded"` + 包装页恒传 embedded）；标签池独立 `taskDetail`，不与规则列表 `templateEdit` 混用；TabPanel 用 `v-show` 常驻 ⇒ keep-alive 失活钩子失效，故加 `active` prop 收敛轮询（仅激活标签轮询），激活态经 `tab.data.active` + `v-bind` 下传，通用 TabPanel 零改动；实施修正 4 处记于 spec §9.2；lint 7 errors 均存量 / build EXIT=0，眼验通过 |
 | task-02.2 | 一期判读规则工程导入：匹配阶段去 N+1（Keyword 单条查改批量缓存 + ICD 字段批量匹配 + block 逐个查改批量），查询次数由「节点数×3 + 字段数×(1~3)」降到常数级，匹配结果须与优化前逐字段一致 | 2026-12-03 | 后端 9b81e864 + docs 本批 | docs/Tasks/task-02.2/ | 闭环：F1 Keyword 批量缓存（`buildMatchContext` 收集去重 code → 一次 `getKeywordCatalogEntriesByCodes` → `Map<code, KeywordResolution>`）/ F2 ICD 字段批量匹配（`IcdFieldMatcher.FieldIndex` 四路索引 byId·byBlockName·byMessageId·byBlockId + `buildIndex`，单条 `match()` 降为内部零件）/ F3 issue 侧候选批量（`listIssues` + `TemplateImportIssueService.autoCloseOnSave`，`projectIcd` 提到循环外）/ F4.1 block 随批量字段一并取回；**F3.3 `persistIssues` 批量 insert 与 F4.2/F4.3 命名去重批量决策不做**（各仅 12 次、收益约 0.2%，但涉及落库行为与全局重名计数范围，风险大于收益）；**D8** 落地：缓存挂方法内局部 `ImportMatchContext`（Service 单例，实例字段会跨请求泄漏）+ `IcdFieldMatcherBatchTest` 5 用例「批量 == 单条」。**性能实测（2026-12-03 接口级，明细见 tasks.md §8）**：resolve-preview **6.84s/6.09s → 0.33s**（空工程复跑 261/219/225ms）；**单次 resolve-preview 的 SQL 5780 → 7 次**（↓99.9%，Druid reset 后单跑）；Keyword 三条 621/621/547 → 各 1 次；完整导入 560 次。**一致性**：空工程复跑 matched 回到 **961**（三次一致）、unmatched 11、issues 11 与基线**集合及顺序逐条相同** —— 此前的 954 已确证由 `reuseProjectStage` 开关（工程已有阶段模板时跳过 8 个阶段的字段）导致，**非本任务引入**（`9b81e864` 未触碰该参数，来源为 `37163589`+`443f9725`）。F5.5 接口级覆盖 4/5（向导链路 / 手工映射 / 重名导入 / 打开问题列表 全过；「编辑器手动保存」入口未覆盖，同路径已由导入的 `saveRules` 覆盖 11 次）。顺带验证 fix-32 文件夹落位（3 个文件夹 + 11 模板分散 + 同名合并 + 空文件夹不建 + 重名导入文件夹复用） |
+| task-02.4 | 数据列表「规则详情」配置化 + 执行按钮落地：规则详情按数据持久化（localStorage，key=`dataId`）+ **查看/配置双模式**（判读中强制只读，未判读/已判读可改）+ 自动关联该机型下的工程（选一次并记住）+ 行内 ▶ 执行按「已关联工程 + 勾中的规则」发起判读（`ScopeType` 加 `TEMPLATE`）+ 「应用到其他同机型数据」纯前端同步 | 2026-12-04 | 后端 16ce7f79 + 前端 ad90899 + docs 本批 | docs/Tasks/task-02.4/ | 闭环：D1~D10 + D2-a/D2-b/D6 + **D11/D12/D13** 全部拍板。**后端**：`RuleProjectResp` 加 `airCode`/`airName`（`list()` 一次批量查 `air_plane`）⇒ 前端不必读机型表、不再需要 `icd:view`；`/task-files/page` 补 `flightDataId`（`fp_flight_data.external_data_id` 批量反查，分批 500）；`ScopeType` 增 `TEMPLATE`（一个规则模板一个判读任务）；提交端点权限放宽为 `task:execute` or `task:view`；**未新增错误码**（Z5）。**前端**：新建 `stores/ruleScopeStore.js`（数据级配置 + 机型级偏好，uid 隔离）；规则详情列去掉「必须已判读」双闸、显示已关联工程名；弹窗拆「查看/修改」双模式（判读中强制只读）；机型过滤改用 `airCode`；自动关联（配置 → 机型级偏好 → 让用户选一次）；行内 ▶ 执行按已配置规则发起判读；「应用到其他同机型的数据」纯前端同步。**实施中修掉 3 个真 bug**：`userInfo.id` 恒空（RuoYi 用 `userId`）⇒ uid 退化致跨用户串号；uid 晚于页面加载 ⇒ 加 `watch(uid)` 重新 hydrate；模板里读配置在渲染期写响应式 ⇒ 读路径改非响应式 cache。**验证**：后端 compile BUILD SUCCESS、test **77/77 绿**（1 skipped）、前端改动三文件 eslint **0 problems**、build **EXIT=0**；**用户实测功能通过** |
 | task-02.3 | 判读详情改造（复制规则列表界面路线）：①TaskJudgementWorkspace = 整文件复制 RuleProjectWorkspace，与规则列表界面完全同构；②数据列表「详情」按钮 → 路由跳转 TaskJudgementDetail 页面；③工作区挂载时自动开「判读详情」标签；④只读化 + embedded 去缝隙；⑤独立 judgement 标签池；⑥返回按钮与搜索框同行 + 标签栏行高 33px 齐平 + 侧边栏保持数据列表选中；⑦飞行阶段视图按设计图改版（时间轴标题 + 色带相连 + 阶段明细表/展开子记录）；⑧结果树参照规则列表表格风格（顶部筛选框 + 名称列复选框）+ 左树只显示数据选择的工程并默认展开 | 2026-12-04 | 前端 9b98829 + f7e2138 + ceeec93 + f3fc0d1 + 9641e95 + d63dd36 + d2d0f86 + 892a333 + 41772bc + 722fac3 + 5a8f432 + 7bedc7d + 03bb1bc + a5ee524 + 57fc276 + a4dbb66 + 920bc41 + 1600af0 + docs 本批 | docs/Tasks/task-02.3/ | 14 轮用户眼验迭代闭环：第 1~6 轮 = 判读详情页改版（去任务概览 / 飞行阶段底部面板 → 逐行照搬规则模板属性视图 → 内容组件回正 → 标题栏移除 + 公用属性视图）；第 7~14 轮 = 工作区路线（整文件复制规则列表界面 → 标签池 → 改回路由页 → 只读化 → 独立 judgement 标签池 → 布局齐平 → 飞行阶段设计图改版 → 结果树表格风格 + 左树单工程过滤）；收口 = 审查 6 项问题修复（920bc41：标签池清池与激活态同步 / 左树匹配失败不回退 / 取数按可见工程 / 明细表与色带时间口径统一 / 清理失效 projectStageDirty 通道）+ 标签栏 33px（1600af0）；验证：涉及 6 文件 eslint 0 problems、全仓 4 errors 均在无关文件、build EXIT=0（49.13s）；**后端零改动** |
 
 ---
@@ -56,7 +57,6 @@
 
 | 任务号 | 标题 | 建议优先级 | 来源 | 过程稿 |
 |---|---|---|---|---|
-| task-02.4 | 数据列表「规则详情」配置化 + 执行按钮落地：规则详情按数据持久化（localStorage，key=`dataId`）+ **查看/配置双模式**（判读中强制只读，未判读/已判读可改）+ 自动关联该机型下的工程（选一次并记住）+ 行内 ▶ 执行按「已关联工程 + 勾中的规则」发起判读（`ScopeType` 加 `TEMPLATE`）+ 「应用到其他同机型数据」纯前端同步 | 高 | 用户需求（2026-12-04，规则详情语义由用户重新定义） | docs/Tasks/task-02.4/（D1~D10 + D2-a/D2-b/D6 复核 + **D11/D12/D13** 全部拍板；**实施完成，验证通过** —— 后端 11 文件（airCode / flightDataId / ScopeType.TEMPLATE / 权限放宽）+ 前端 3 文件（入口放开 + 双模式 + 自动关联 + 执行链路 + 同步同机型）；后端 compile BUILD SUCCESS、test 77/77 绿、前端 lint 改动文件 0 problems、build EXIT=0；**用户实测功能通过**；代码与文档未提交，待用户指令) |
 > **立项规则**：开工前在**本表 §4.1 加行 + 建 `docs/Tasks/task-<n>/`** 两件事同时做，不要只做一半。
 
 ### §4.2 问题登记（待修）
