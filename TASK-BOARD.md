@@ -68,7 +68,7 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-22 | UI 界面视觉优化：文字对比度专项复核 + 空态体验 + 绘图窗口布局 + 主色点缀色 + 微交互 | 中 | 立项（2026-11-30，spec/tasks 已落地，D1~D3 决策待拍板） | 前端 | docs/Fixs/fix-22/ |
-| fix-36 | 规则详情弹窗左栏「规则工程」是扁平列表、左右两栏节点**都没有图标**；且左栏应按机型过滤 —— **一个数据只对应一个机型，只能显示该机型下的工程** | 中 | **实施完成，待用户眼验**（2026-12-04，D1~D6 已拍板；前端 1 文件 +192/−45，**后端零改动**；eslint 0 error / build EXIT=0；实库口径已用只读探针核对；**未提交**） | 前端 | docs/Fixs/fix-36/（D1 左栏改「机型→工程」两层树且只列该数据机型下的工程 / D2 按机型编码 `airCode` 匹配（`DATA_INFO.plane_type ≡ air_plane.air_code`）/ D3 匹配不到 ⇒ 空态不给选 / D4 只补节点图标，不搬规则列表的自定义展开三角与 `.tree-node` 行样式 / D5 右栏文件夹+模板都加图标 / D6 本次只立项） |
+| fix-36 | 规则详情弹窗左栏「规则工程」是扁平列表、左右两栏节点**都没有图标**；且左栏应按机型过滤 —— **一个数据只对应一个机型，只能显示该机型下的工程** | 中 | **实施完成，待用户眼验**（2026-12-04，D1~D6 已拍板；前端 1 文件 +208/−46，提交 `fd0f37d`，**后端零改动**；eslint 0 error / build EXIT=0；实库口径已用只读探针核对） | 前端 | docs/Fixs/fix-36/（D1 左栏改「机型→工程」两层树且只列该数据机型下的工程 / D2 按机型编码 `airCode` 匹配（`DATA_INFO.plane_type ≡ air_plane.air_code`）/ D3 匹配不到 ⇒ 空态不给选 / D4 只补节点图标，不搬规则列表的自定义展开三角与 `.tree-node` 行样式 / D5 右栏文件夹+模板都加图标 / D6 本次只立项） |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
