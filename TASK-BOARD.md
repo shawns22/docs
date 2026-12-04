@@ -13,7 +13,7 @@
 | ✅ 已闭环任务 | **12** |
 | 🚧 执行中任务 | **2** |
 | ⬜ 未处理任务 | **0** |
-| 📌 待修问题（已登记） | **3** |
+| 📌 待修问题（已登记） | **4** |
 | ❓ 待答复开放问题 | **1** |
 | 📄 已归档闭环问题 | **30** |
 
@@ -68,6 +68,7 @@
 | fix-02 | 应用用户数据目录为脚手架默认名 `%APPDATA%\electron-init`（package.json name），改名涉及数据迁移须专项评估 | 中 | 立项（2026-11-28，issue/spec/tasks 已落地，评估先行） | 前端 | docs/Fixs/fix-02/（F1 盘点 userData 内容 → D1~D4 决策） |
 | fix-03 | 脚手架默认元数据清理：package.json homepage=electron-vite.org、linux.maintainer=electronjs.org；TestBot.ico（459KB 零引用）被打入 asar | 低 | 立项（2026-11-28，issue/spec/tasks 已落地） | 前端 | docs/Fixs/fix-03/（D1~D3 决策待确认） |
 | fix-22 | UI 界面视觉优化：文字对比度专项复核 + 空态体验 + 绘图窗口布局 + 主色点缀色 + 微交互 | 中 | 立项（2026-11-30，spec/tasks 已落地，D1~D3 决策待拍板） | 前端 | docs/Fixs/fix-22/ |
+| fix-35 | 数据列表「判读中」行徽标右侧的阶段名（`.phase-text`）不可点；且行内 `taskId` 是**最新已完成**任务 id ⇒ 首次判读跳不过去、重新判读会跳到旧任务 | 中 | 立项（2026-12-04，D1~D4 已拍板；**实施阻塞于 task-02.3 收口** —— task-02.3 在途且 6 次改过 `TaskFileManagementPage.vue`，按 §13.4.1 串行） | 前端 + 后端 | docs/Fixs/fix-35/（D1 图标+文字一体可点 / D2 跳当前活跃任务 ⇒ 后端补 `activeTaskId`，零新增 SQL / D3 顺带修 `phaseMap` 注释与 `getPhase` 死代码 / D4 先收口 task-02.3） |
 
 ### §4.3 待答复开放问题（需人确认，非可执行项）
 
