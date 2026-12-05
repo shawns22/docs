@@ -1,0 +1,732 @@
+diff --git a/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/controller/RuleProjectController.java b/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/controller/RuleProjectController.java
+index fc6bdb39..c4e88102 100644
+--- a/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/controller/RuleProjectController.java
++++ b/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/controller/RuleProjectController.java
+@@ -3,8 +3,10 @@ package com.huike.flight.platform.business.ruleproject.controller;
+ import com.huike.flight.platform.business.ruleproject.controller.request.RuleProjectIcdBindingUpdateReq;
+ import com.huike.flight.platform.business.ruleproject.controller.response.RuleProjectIcdBindingResp;
+ 
++import com.huike.flight.platform.business.ruleproject.controller.request.RuleFolderCopyReq;
+ import com.huike.flight.platform.business.ruleproject.controller.request.RuleFolderCreateReq;
+ import com.huike.flight.platform.business.ruleproject.controller.request.RuleFolderUpdateReq;
++import com.huike.flight.platform.business.ruleproject.controller.request.RuleProjectCopyReq;
+ import com.huike.flight.platform.business.ruleproject.controller.request.RuleProjectCreateReq;
+ import com.huike.flight.platform.business.ruleproject.controller.request.RuleProjectSortOrderReq;
+ import com.huike.flight.platform.business.ruleproject.controller.request.RuleProjectUpdateReq;
+@@ -13,6 +15,7 @@ import com.huike.flight.platform.business.ruleproject.controller.response.RulePr
+ import com.huike.flight.platform.business.ruleproject.controller.response.RuleProjectResp;
+ import com.huike.flight.platform.business.ruleproject.service.RuleProjectService;
+ import com.huike.flight.platform.business.ruleproject.service.impl.RuleProjectStageApplicationService;
++import com.huike.flight.platform.business.ruleproject.service.impl.RuleProjectTreeCopyService;
+ import com.ruoyi.framework.web.result.Result;
+ import jakarta.validation.Valid;
+ import lombok.RequiredArgsConstructor;
+@@ -30,6 +33,8 @@ public class RuleProjectController {
+ 
+     private final RuleProjectStageApplicationService stages;
+ 
++    private final RuleProjectTreeCopyService treeCopy;
++
+     /**
+      * 规则工程列表。
+      *
+@@ -87,6 +92,29 @@ public class RuleProjectController {
+         return Result.success(ruleProjectService.createFolder(projectId, input));
+     }
+ 
++    /**
++     * fix-40：复制文件夹（树上的「复制 → 粘贴」）—— 连同子文件夹和判读模板，整体复制到目标工程的指定目录下。
++     *
++     * @return 新文件夹 ID
++     */
++    @PostMapping("/{projectId}/folders/{folderId}/copy")
++    @PreAuthorize("@ss.hasPermi('template:edit')")
++    public Result<Long> copyFolder(@PathVariable Long projectId, @PathVariable Long folderId,
++                                   @Valid @RequestBody RuleFolderCopyReq input) {
++        return Result.success(treeCopy.copyFolder(projectId, folderId, input));
++    }
++
++    /**
++     * fix-40：复制规则工程（树上的「复制 → 粘贴」）—— 新工程沿用源工程的机型与 ICD 绑定，
++     * 阶段模板、文件夹和判读模板整体复制。
++     */
++    @PostMapping("/{projectId}/copy")
++    @PreAuthorize("@ss.hasPermi('template:edit')")
++    public Result<RuleProjectResp> copyProject(@PathVariable Long projectId,
++                                               @Valid @RequestBody RuleProjectCopyReq input) {
++        return Result.success(treeCopy.copyProject(projectId, input));
++    }
++
+     @PutMapping("/{projectId}/folders")
+     @PreAuthorize("@ss.hasPermi('template:edit')")
+     public Result<Void> updateFolder(@PathVariable long projectId, @Valid @RequestBody RuleFolderUpdateReq input) {
+diff --git a/flight-platform-app/src/main/java/com/huike/flight/platform/business/template/service/impl/TemplateDefinitionService.java b/flight-platform-app/src/main/java/com/huike/flight/platform/business/template/service/impl/TemplateDefinitionService.java
+index 8f60e76b..7c5d68f5 100644
+--- a/flight-platform-app/src/main/java/com/huike/flight/platform/business/template/service/impl/TemplateDefinitionService.java
++++ b/flight-platform-app/src/main/java/com/huike/flight/platform/business/template/service/impl/TemplateDefinitionService.java
+@@ -11,6 +11,8 @@ import com.ruoyi.common.context.UserContext;
+ import com.ruoyi.common.uid.IdGenerator;
+ import org.springframework.stereotype.Service;
+ 
++import java.util.Map;
++
+ 
+ /**
+  * 模板定义、基础版本管理、复制派生和基础信息查询的内部实现。
+@@ -87,6 +89,20 @@ public class TemplateDefinitionService {
+     }
+ 
+     public Template copyCurrentTemplate(Template sourceTemplate, String templateName, Long projectId, Long folderId) {
++        return copyTemplate(sourceTemplate, templateName, projectId, folderId, null, null).template();
++    }
++
++    /**
++     * 复制模板，并允许指定规则引用的阶段怎么对、新模板排在目标容器的第几位（fix-40：工程树的复制 / 粘贴）。
++     *
++     * @param stageIdMapping 源阶段 ID → 新阶段 ID，见
++     *                       {@link TemplateContentService#copyByTemplateId(Long, Long, TemplateType, Map)}；
++     *                       {@code null} 表示沿用源阶段 ID
++     * @param sortOrder      新模板在目标容器里的顺序；{@code null} 表示追加到容器末尾
++     * @return 新建的模板，以及复制阶段模板时「源阶段 ID → 新阶段 ID」的映射（复制规则模板时映射为空表）
++     */
++    public CopiedTemplate copyTemplate(Template sourceTemplate, String templateName, Long projectId, Long folderId,
++                                       Map<Long, Long> stageIdMapping, Integer sortOrder) {
+         Template target = buildCopiedTemplate(sourceTemplate, templateName, idGenerator.nextId());
+         target.setProjectId(projectId);
+         target.setFolderId(folderId);
+@@ -95,10 +111,15 @@ public class TemplateDefinitionService {
+         target.setDataEndTime(sourceTemplate.getDataEndTime());
+         target.setReportEnabled(sourceTemplate.getReportEnabled());
+         target.setContentRevision(0L);
++        target.setSortOrder(sortOrder);
+         templateRepository.saveTemplate(target);
+-        templateContentService.copyByTemplateId(sourceTemplate.getTemplateId(), target.getTemplateId(),
+-                TemplateType.fromType(sourceTemplate.getTemplateType()));
+-        return target;
++        Map<Long, Long> copiedStageIds = templateContentService.copyByTemplateId(sourceTemplate.getTemplateId(),
++                target.getTemplateId(), TemplateType.fromType(sourceTemplate.getTemplateType()), stageIdMapping);
++        return new CopiedTemplate(target, copiedStageIds);
++    }
++
++    /** 模板复制结果：新模板，以及复制阶段模板时「源阶段 ID → 新阶段 ID」的映射（复制规则模板时为空表）。 */
++    public record CopiedTemplate(Template template, Map<Long, Long> stageIdMapping) {
+     }
+ 
+     /**
+diff --git a/flight-platform-app/src/main/resources/mapper/ruleproject/RuleFolderMapper.xml b/flight-platform-app/src/main/resources/mapper/ruleproject/RuleFolderMapper.xml
+index c0b383b6..a975e447 100644
+--- a/flight-platform-app/src/main/resources/mapper/ruleproject/RuleFolderMapper.xml
++++ b/flight-platform-app/src/main/resources/mapper/ruleproject/RuleFolderMapper.xml
+@@ -51,15 +51,28 @@
+     order by sort_order, name, folder_id
+   </select>
+ 
+-  <!-- fix-38：同一工程同一父目录下文件夹排序组的下一个可用序号（组内 max+1） -->
++  <!-- fix-38：同一工程同一父目录下文件夹排序组的下一个可用序号（组内 max+1）。
++       fix-40：文件夹与模板共用一个排序空间（fix-38 D3），最大序号要跨两张表取 ——
++       只看本表时，容器里模板序号更大（如文件夹 1、模板 2）的新文件夹会拿到 2，排不到末尾。 -->
+   <select id="nextFolderSortOrder" resultType="int">
+-    select coalesce(max(sort_order), 0) + 1
+-    from fp_rule_folder
+-    where project_id = #{projectId} and is_deleted = 0
+-    <choose>
+-      <when test="parentId != null">and parent_id = #{parentId}</when>
+-      <otherwise>and parent_id is null</otherwise>
+-    </choose>
++    select coalesce(max(m.sort_order), 0) + 1
++    from (
++      select f.sort_order
++      from fp_rule_folder f
++      where f.project_id = #{projectId} and f.is_deleted = 0
++      <choose>
++        <when test="parentId != null">and f.parent_id = #{parentId}</when>
++        <otherwise>and f.parent_id is null</otherwise>
++      </choose>
++      union all
++      select t.sort_order
++      from fp_template t
++      where t.project_id = #{projectId} and t.template_type = 'judgement' and t.is_deleted = 0
++      <choose>
++        <when test="parentId != null">and t.folder_id = #{parentId}</when>
++        <otherwise>and t.folder_id is null</otherwise>
++      </choose>
++    ) m
+   </select>
+ 
+   <!-- fix-38：单个文件夹的排序值 -->
+diff --git a/flight-platform-app/src/test/java/com/huike/flight/platform/business/ruleproject/RuleProjectRbacTest.java b/flight-platform-app/src/test/java/com/huike/flight/platform/business/ruleproject/RuleProjectRbacTest.java
+index d3d16ab9..f475687f 100644
+--- a/flight-platform-app/src/test/java/com/huike/flight/platform/business/ruleproject/RuleProjectRbacTest.java
++++ b/flight-platform-app/src/test/java/com/huike/flight/platform/business/ruleproject/RuleProjectRbacTest.java
+@@ -1,9 +1,12 @@
+ package com.huike.flight.platform.business.ruleproject;
+ 
+ import com.huike.flight.platform.business.ruleproject.controller.RuleProjectController;
++import com.huike.flight.platform.business.ruleproject.controller.request.RuleFolderCopyReq;
+ import com.huike.flight.platform.business.ruleproject.controller.request.RuleFolderCreateReq;
++import com.huike.flight.platform.business.ruleproject.controller.request.RuleProjectCopyReq;
+ import com.huike.flight.platform.business.ruleproject.service.RuleProjectService;
+ import com.huike.flight.platform.business.ruleproject.service.impl.RuleProjectStageApplicationService;
++import com.huike.flight.platform.business.ruleproject.service.impl.RuleProjectTreeCopyService;
+ import com.ruoyi.common.core.domain.entity.SysUser;
+ import com.ruoyi.common.core.domain.model.LoginUser;
+ import com.ruoyi.framework.web.service.PermissionService;
+@@ -35,15 +38,19 @@ class RuleProjectRbacTest {
+     @Test
+     void rolePermissionsGateProjectReadsAndFolderWrites() {
+         var service = mock(RuleProjectService.class);
++        var treeCopy = mock(RuleProjectTreeCopyService.class);
+         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+         try (var context = new AnnotationConfigApplicationContext()) {
+             context.register(MethodSecurity.class);
+             context.registerBean("ss", PermissionService.class);
+             context.registerBean(RuleProjectController.class,
+-                    () -> new RuleProjectController(service, mock(RuleProjectStageApplicationService.class)));
++                    () -> new RuleProjectController(service, mock(RuleProjectStageApplicationService.class),
++                            treeCopy));
+             context.refresh();
+             var controller = context.getBean(RuleProjectController.class);
+             var folder = new RuleFolderCreateReq();
++            var copyFolder = new RuleFolderCopyReq(55L, null);
++            var copyProject = new RuleProjectCopyReq("副本");
+ 
+             signIn(Set.of());
+             assertThrows(AccessDeniedException.class, controller::list);
+@@ -53,10 +60,17 @@ class RuleProjectRbacTest {
+             controller.list();
+             verify(service).list();
+             assertThrows(AccessDeniedException.class, () -> controller.createFolder(42L, folder));
++            // fix-40：复制文件夹 / 复制工程是写端点，只读权限同样拒绝
++            assertThrows(AccessDeniedException.class, () -> controller.copyFolder(42L, 7L, copyFolder));
++            assertThrows(AccessDeniedException.class, () -> controller.copyProject(42L, copyProject));
+ 
+             signIn(Set.of("template:edit"));
+             controller.createFolder(42L, folder);
+             verify(service).createFolder(42L, folder);
++            controller.copyFolder(42L, 7L, copyFolder);
++            verify(treeCopy).copyFolder(42L, 7L, copyFolder);
++            controller.copyProject(42L, copyProject);
++            verify(treeCopy).copyProject(42L, copyProject);
+         } finally {
+             SecurityContextHolder.clearContext();
+             RequestContextHolder.resetRequestAttributes();
+@@ -73,12 +87,14 @@ class RuleProjectRbacTest {
+     @Test
+     void taskViewMayReadProjectListAndTreeButNotWrite() {
+         var service = mock(RuleProjectService.class);
++        var treeCopy = mock(RuleProjectTreeCopyService.class);
+         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+         try (var context = new AnnotationConfigApplicationContext()) {
+             context.register(MethodSecurity.class);
+             context.registerBean("ss", PermissionService.class);
+             context.registerBean(RuleProjectController.class,
+-                    () -> new RuleProjectController(service, mock(RuleProjectStageApplicationService.class)));
++                    () -> new RuleProjectController(service, mock(RuleProjectStageApplicationService.class),
++                            treeCopy));
+             context.refresh();
+             var controller = context.getBean(RuleProjectController.class);
+             var folder = new RuleFolderCreateReq();
+diff --git a/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/controller/request/RuleFolderCopyReq.java b/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/controller/request/RuleFolderCopyReq.java
+new file mode 100644
+index 00000000..978d634f
+--- /dev/null
++++ b/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/controller/request/RuleFolderCopyReq.java
+@@ -0,0 +1,20 @@
++package com.huike.flight.platform.business.ruleproject.controller.request;
++
++import jakarta.validation.constraints.NotNull;
++
++/**
++ * fix-40：复制文件夹的请求（树上的「复制 → 粘贴」）。
++ *
++ * <p>把源文件夹连同它的子文件夹和模板整体复制到 {@code targetProjectId} 指定的工程、
++ * {@code parentId} 指定的目录下。{@code parentId} 为 null 表示目标工程的根目录。</p>
++ *
++ * <p>同名处理、阶段引用怎么带都由服务端决定，请求里只有落点。</p>
++ */
++public record RuleFolderCopyReq(
++        /** 目标工程 ID */
++        @NotNull(message = "目标工程不能为空")
++        Long targetProjectId,
++
++        /** 目标父目录（文件夹 ID）；null 表示目标工程根目录 */
++        Long parentId) {
++}
+diff --git a/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/controller/request/RuleProjectCopyReq.java b/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/controller/request/RuleProjectCopyReq.java
+new file mode 100644
+index 00000000..79b5cf3c
+--- /dev/null
++++ b/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/controller/request/RuleProjectCopyReq.java
+@@ -0,0 +1,17 @@
++package com.huike.flight.platform.business.ruleproject.controller.request;
++
++import jakarta.validation.constraints.NotBlank;
++import jakarta.validation.constraints.Size;
++
++/**
++ * fix-40：复制规则工程的请求（树上的「复制 → 粘贴」）。
++ *
++ * <p>新工程沿用源工程的机型、ICD 版本和描述，追加到同一机型的末尾；
++ * 请求里只给新工程的名字，其余不从客户端取。</p>
++ */
++public record RuleProjectCopyReq(
++        /** 新工程名称 */
++        @NotBlank(message = "工程名称不能为空")
++        @Size(max = 200, message = "工程名称不得超过 200 个字符")
++        String name) {
++}
+diff --git a/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/service/impl/RuleProjectTreeCopyService.java b/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/service/impl/RuleProjectTreeCopyService.java
+new file mode 100644
+index 00000000..064723fe
+--- /dev/null
++++ b/flight-platform-app/src/main/java/com/huike/flight/platform/business/ruleproject/service/impl/RuleProjectTreeCopyService.java
+@@ -0,0 +1,313 @@
++package com.huike.flight.platform.business.ruleproject.service.impl;
++
++import com.huike.flight.platform.business.icd.mapper.AirPlaneMapper;
++import com.huike.flight.platform.business.icd.mapper.IcdVersionMapper;
++import com.huike.flight.platform.business.icd.mapper.entity.IcdVersion;
++import com.huike.flight.platform.business.ruleproject.controller.request.RuleFolderCopyReq;
++import com.huike.flight.platform.business.ruleproject.controller.request.RuleProjectCopyReq;
++import com.huike.flight.platform.business.ruleproject.controller.response.RuleProjectResp;
++import com.huike.flight.platform.business.ruleproject.error.RuleProjectErrorCode;
++import com.huike.flight.platform.business.ruleproject.exception.RuleProjectException;
++import com.huike.flight.platform.business.ruleproject.mapper.entity.RuleFolder;
++import com.huike.flight.platform.business.ruleproject.mapper.entity.RuleProject;
++import com.huike.flight.platform.business.ruleproject.repository.RuleProjectRepository;
++import com.huike.flight.platform.business.template.mapper.entity.Template;
++import com.huike.flight.platform.business.template.repository.TemplateRepository;
++import com.huike.flight.platform.business.template.service.impl.TemplateDefinitionService;
++import com.ruoyi.common.context.UserContext;
++import com.ruoyi.common.uid.IdGenerator;
++import com.ruoyi.system.mapper.SysDeptMapper;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.util.ArrayList;
++import java.util.Comparator;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.List;
++import java.util.LongStream;
++import java.util.Map;
++import java.util.Objects;
++import java.util.Optional;
++import java.util.Set;
++
++/**
++ * fix-40：规则工程树的复制 —— 复制文件夹、复制工程（树上的「复制 → 粘贴」）。
++ *
++ * <p>两个入口都先把源子树读成内存快照再落库，不在递归里边查边写：
++ * 同一个工程里把文件夹贴进它自己的子目录时，刚写进去的副本会被下一次查询读出来，
++ * 边查边写就会无限复制下去。</p>
++ *
++ * <p>阶段跟随工程：跨工程复制时规则的阶段引用不带过去；
++ * 复制整个工程时阶段模板一起复制，引用按「源阶段 → 新阶段」映射改指新阶段。</p>
++ */
++@Service
++public class RuleProjectTreeCopyService {
++
++    /** 工程阶段模板的名字，与工程初始化时起的名字一致（见 {@link RuleProjectStageApplicationService}）。 */
++    private static final String STAGE_TEMPLATE_NAME = "阶段";
++
++    /** 带「 (N)」后缀后的名字长度上限，与工程 / 文件夹名称的校验上限一致。 */
++    private static final int MAX_NAME_LENGTH = 200;
++
++    /**
++     * 容器内的顺序，与树上的展示顺序一致：序号升序，同序时文件夹在前，再按名称与 ID 兜底。
++     */
++    private static final Comparator<Member> MEMBER_ORDER = Comparator
++            .comparingInt(Member::sortOrder)
++            .thenComparingInt(member -> member.folder() != null ? 0 : 1)
++            .thenComparing(Member::name, Comparator.nullsLast(Comparator.naturalOrder()))
++            .thenComparing(member -> String.valueOf(member.id()));
++
++    private final RuleProjectRepository projectRepository;
++    private final TemplateRepository templateRepository;
++    private final TemplateDefinitionService templateDefinitionService;
++    private final SysDeptMapper sysDeptMapper;
++    private final AirPlaneMapper airPlaneMapper;
++    private final IcdVersionMapper icdVersionMapper;
++    private final IdGenerator idGenerator;
++    private final UserContext userContext;
++
++    public RuleProjectTreeCopyService(RuleProjectRepository projectRepository,
++                                      TemplateRepository templateRepository,
++                                      TemplateDefinitionService templateDefinitionService,
++                                      SysDeptMapper sysDeptMapper,
++                                      AirPlaneMapper airPlaneMapper,
++                                      IcdVersionMapper icdVersionMapper,
++                                      IdGenerator idGenerator,
++                                      UserContext userContext) {
++        this.projectRepository = projectRepository;
++        this.templateRepository = templateRepository;
++        this.templateDefinitionService = templateDefinitionService;
++        this.sysDeptMapper = sysDeptMapper;
++        this.airPlaneMapper = airPlaneMapper;
++        this.icdVersionMapper = icdVersionMapper;
++        this.idGenerator = idGenerator;
++        this.userContext = userContext;
++    }
++
++    /**
++     * 复制文件夹：连同子文件夹和判读模板，整体复制到目标工程的指定目录下。
++     *
++     * @param sourceProjectId 源文件夹所属工程
++     * @param folderId        源文件夹
++     * @param input           目标工程与目标目录（目录为 null 表示目标工程根）
++     * @return 新文件夹的 ID
++     * @throws RuleProjectException 源文件夹或目标目录不存在、或不属于各自的工程
++     */
++    @Transactional(rollbackFor = Exception.class)
++    public long copyFolder(long sourceProjectId, long folderId, RuleFolderCopyReq input) {
++        long targetProjectId = input.targetProjectId();
++        // 源与目标可能是同一个工程；两个工程互相复制时按固定顺序加锁，避免彼此等死
++        LongStream.of(sourceProjectId, targetProjectId).distinct().sorted()
++                .forEach(id -> projectRepository.lockProject(id)
++                        .orElseThrow(() -> new RuleProjectException(RuleProjectErrorCode.PROJECT_NOT_FOUND)));
++
++        RuleFolder source = projectRepository.findFolder(folderId)
++                .filter(found -> Objects.equals(found.getProjectId(), sourceProjectId))
++                .orElseThrow(() -> new RuleProjectException(RuleProjectErrorCode.FOLDER_NOT_FOUND, "工程内不存在该文件夹"));
++        Long parentId = input.parentId();
++        if (parentId != null) {
++            projectRepository.findFolder(parentId)
++                    .filter(found -> Objects.equals(found.getProjectId(), targetProjectId))
++                    .orElseThrow(() -> new RuleProjectException(RuleProjectErrorCode.FOLDER_NOT_FOUND, "工程内不存在该文件夹"));
++        }
++
++        RuleFolder copy = RuleFolder.builder()
++                .folderId(idGenerator.nextId())
++                .name(uniqueFolderName(targetProjectId, parentId, source.getName()))
++                .parentId(parentId)
++                .projectId(targetProjectId)
++                // 追加到目标容器的末尾（文件夹与模板共用排序空间，见 fix-38）
++                .sortOrder(projectRepository.nextFolderSortOrder(targetProjectId, parentId))
++                .build();
++        projectRepository.insertFolder(copy);
++
++        copyContainer(snapshot(sourceProjectId), source.getFolderId(), targetProjectId, copy.getFolderId(),
++                stageMapping(sourceProjectId, targetProjectId), 1, new HashSet<>());
++        return copy.getFolderId();
++    }
++
++    /**
++     * 复制工程：新建一个同机型、同 ICD 绑定的工程，阶段模板、文件夹和判读模板整体复制。
++     *
++     * @param sourceProjectId 源工程
++     * @param input           新工程名称
++     * @return 新建的工程
++     * @throws RuleProjectException 当前用户没有有效部门，或源工程的机型与 ICD 绑定已经失效
++     */
++    @Transactional(rollbackFor = Exception.class)
++    public RuleProjectResp copyProject(long sourceProjectId, RuleProjectCopyReq input) {
++        RuleProject source = projectRepository.lockProject(sourceProjectId)
++                .orElseThrow(() -> new RuleProjectException(RuleProjectErrorCode.PROJECT_NOT_FOUND));
++
++        // 部门与「新建工程」同口径：默认取当前用户的部门；用户没有部门时沿用源工程的部门
++        Long deptId = Optional.ofNullable(userContext.getDeptId()).orElse(source.getDeptId());
++        if (deptId == null || sysDeptMapper.selectDeptById(deptId) == null) {
++            throw new RuleProjectException(RuleProjectErrorCode.INVALID_DEPARTMENT);
++        }
++        // 机型与 ICD 沿用源工程，但仍要求这组绑定有效：不复制出一个一上来就缺 ICD 的工程
++        IcdVersion version = source.getIcdVersionId() == null
++                ? null : icdVersionMapper.selectIcdVersionById(source.getIcdVersionId());
++        if (version == null || source.getAirId() == null
++                || airPlaneMapper.selectAirPlaneById(source.getAirId()) == null
++                || !Objects.equals(source.getAirId(), version.getAirId())) {
++            throw new RuleProjectException(RuleProjectErrorCode.INVALID_ICD_VERSION);
++        }
++
++        RuleProject project = RuleProject.builder()
++                .projectId(idGenerator.nextId())
++                .name(input.name().trim())
++                .deptId(deptId)
++                .airId(source.getAirId())
++                .icdVersionId(source.getIcdVersionId())
++                .ownerId(userContext.requiredUserId())
++                .description(source.getDescription())
++                // 追加到所属机型的末尾，与新建工程一致
++                .sortOrder(projectRepository.nextProjectSortOrder(source.getAirId()))
++                .build();
++        projectRepository.save(project);
++        long targetProjectId = project.getProjectId();
++
++        // 阶段模板跟着工程走；源工程没有可复制的阶段模板时，新工程同样不带阶段，规则的阶段引用也不带
++        Map<Long, Long> stageIdMapping = copyStageTemplate(source, project);
++        copyContainer(snapshot(sourceProjectId), null, targetProjectId, null,
++                stageIdMapping == null ? Map.<Long, Long>of() : stageIdMapping, 1, new HashSet<>());
++        return RuleProjectResp.from(project);
++    }
++
++    /** 复制源工程绑定的阶段模板并绑到新工程上；源工程没有可复制的阶段模板时返回 {@code null}。 */
++    private Map<Long, Long> copyStageTemplate(RuleProject source, RuleProject target) {
++        if (source.getStageTemplateId() == null) {
++            return null;
++        }
++        Template stage = templateRepository.getTemplateById(source.getStageTemplateId())
++                .filter(Template::isStage)
++                .orElse(null);
++        if (stage == null) {
++            return null;
++        }
++        TemplateDefinitionService.CopiedTemplate copied = templateDefinitionService.copyTemplate(stage,
++                STAGE_TEMPLATE_NAME, target.getProjectId(), null, null, null);
++        projectRepository.bindStage(target.getProjectId(), copied.template().getTemplateId());
++        target.setStageTemplateId(copied.template().getTemplateId());
++        return copied.stageIdMapping();
++    }
++
++    /**
++     * 规则的阶段引用怎么带：同一个阶段模板（即同一个工程，或两个工程恰好绑了同一套阶段）时保留源阶段 ID，
++     * 否则不带（阶段跟随工程）。
++     *
++     * @return 传给内容复制的阶段映射；{@code null} 表示沿用源阶段 ID
++     */
++    private Map<Long, Long> stageMapping(long sourceProjectId, long targetProjectId) {
++        if (sourceProjectId == targetProjectId) {
++            return null;
++        }
++        RuleProject source = projectRepository.findProject(sourceProjectId)
++                .orElseThrow(() -> new RuleProjectException(RuleProjectErrorCode.PROJECT_NOT_FOUND));
++        RuleProject target = projectRepository.findProject(targetProjectId)
++                .orElseThrow(() -> new RuleProjectException(RuleProjectErrorCode.PROJECT_NOT_FOUND));
++        return Objects.equals(source.getStageTemplateId(), target.getStageTemplateId()) ? null : Map.<Long, Long>of();
++    }
++
++    /** 目标目录下已有同名文件夹时按「名字 (2)」「名字 (3)」顺延，与模板导入的命名习惯一致。 */
++    private String uniqueFolderName(long projectId, Long parentId, String name) {
++        if (projectRepository.findSiblingId(projectId, parentId, name).isEmpty()) {
++            return name;
++        }
++        int suffix = 2;
++        while (projectRepository.findSiblingId(projectId, parentId, suffixed(name, suffix)).isPresent()) {
++            suffix++;
++        }
++        return suffixed(name, suffix);
++    }
++
++    /** 目标容器里已有同名模板时顺延；{@code used} 由调用方维护，同一次复制里先后落进来的副本之间也不会重名。 */
++    private static String uniqueTemplateName(String name, Set<String> used) {
++        if (used.contains(name)) {
++            int suffix = 2;
++            while (used.contains(suffixed(name, suffix))) {
++                suffix++;
++            }
++            name = suffixed(name, suffix);
++        }
++        used.add(name);
++        return name;
++    }
++
++    /** 给名字加「 (N)」后缀；超长时先截掉名字本体，保证结果不超过 {@link #MAX_NAME_LENGTH}。 */
++    private static String suffixed(String name, int suffix) {
++        String tail = " (" + suffix + ")";
++        int keep = Math.max(1, Math.min(name.length(), MAX_NAME_LENGTH - tail.length()));
++        return name.substring(0, keep) + tail;
++    }
++
++    /** 把源子树读成快照：容器 ID（null = 工程根）→ 该容器里按树顺序排好的成员。 */
++    private Snapshot snapshot(long projectId) {
++        Map<Long, List<Member>> members = new HashMap<>();
++        for (RuleFolder folder : projectRepository.listProjectFolders(projectId)) {
++            members.computeIfAbsent(folder.getParentId(), key -> new ArrayList<>()).add(new Member(folder, null));
++        }
++        for (Template template : templateRepository.listProjectTreeTemplates(projectId)) {
++            if (template.isStage()) {
++                continue;
++            }
++            members.computeIfAbsent(template.getFolderId(), key -> new ArrayList<>()).add(new Member(null, template));
++        }
++        members.values().forEach(container -> container.sort(MEMBER_ORDER));
++        return new Snapshot(members);
++    }
++
++    /**
++     * 把快照里 {@code sourceContainerId} 这一层的成员按顺序复制到目标容器，子文件夹递归。
++     *
++     * @param stageIdMapping 规则引用的阶段映射；{@code null} 表示沿用源阶段 ID
++     * @param firstOrder     这一批成员在目标容器里的起始序号
++     * @param targetNames    目标容器里已占用的模板名（给复制出来的模板去重用）
++     */
++    private void copyContainer(Snapshot snapshot, Long sourceContainerId, long targetProjectId,
++                               Long targetContainerId, Map<Long, Long> stageIdMapping, int firstOrder,
++                               Set<String> targetNames) {
++        int order = firstOrder;
++        for (Member member : snapshot.members().getOrDefault(sourceContainerId, List.of())) {
++            if (member.folder() != null) {
++                RuleFolder copy = RuleFolder.builder()
++                        .folderId(idGenerator.nextId())
++                        .name(member.folder().getName())
++                        .parentId(targetContainerId)
++                        .projectId(targetProjectId)
++                        .sortOrder(order)
++                        .build();
++                projectRepository.insertFolder(copy);
++                // 新建的容器从 1 开始编号
++                copyContainer(snapshot, member.folder().getFolderId(), targetProjectId, copy.getFolderId(),
++                        stageIdMapping, 1, new HashSet<>());
++            } else {
++                templateDefinitionService.copyTemplate(member.template(),
++                        uniqueTemplateName(member.template().getTemplateName(), targetNames),
++                        targetProjectId, targetContainerId, stageIdMapping, order);
++            }
++            order++;
++        }
++    }
++
++    private record Snapshot(Map<Long, List<Member>> members) {
++    }
++
++    /** 快照里的一个成员：文件夹或判读模板，二者必有其一。 */
++    private record Member(RuleFolder folder, Template template) {
++        Long id() {
++            return folder != null ? folder.getFolderId() : template.getTemplateId();
++        }
++
++        String name() {
++            return folder != null ? folder.getName() : template.getTemplateName();
++        }
++
++        int sortOrder() {
++            Integer sortOrder = folder != null ? folder.getSortOrder() : template.getSortOrder();
++            return sortOrder == null ? 0 : sortOrder;
++        }
++    }
++}
+diff --git a/flight-platform-app/src/main/java/com/huike/flight/platform/business/template/service/impl/TemplateContentService.java b/flight-platform-app/src/main/java/com/huike/flight/platform/business/template/service/impl/TemplateContentService.java
+index f6ff7fa3..eecde30a 100644
+--- a/flight-platform-app/src/main/java/com/huike/flight/platform/business/template/service/impl/TemplateContentService.java
++++ b/flight-platform-app/src/main/java/com/huike/flight/platform/business/template/service/impl/TemplateContentService.java
+@@ -272,13 +272,29 @@ public class TemplateContentService {
+     @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
+     public void copyByTemplateId(Long sourceTemplateId, Long targetTemplateId, TemplateType type,
+                                 boolean copyRuleStageBindings) {
++        copyByTemplateId(sourceTemplateId, targetTemplateId, type,
++                copyRuleStageBindings ? null : Map.<Long, Long>of());
++    }
++
++    /**
++     * 复制模板版本内容，规则引用的阶段按映射重新对上（fix-40：整工程复制时阶段模板也会复制一份）。
++     *
++     * @param stageIdMapping 源阶段 ID → 新阶段 ID。{@code null} 表示沿用源阶段 ID（同一套阶段模板内复制）；
++     *                       映射里没有的阶段引用直接丢弃（阶段跟随工程，跨工程不带）
++     * @return 本次生成的「源阶段 ID → 新阶段 ID」映射；复制的是规则内容时为空表
++     */
++    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
++    public Map<Long, Long> copyByTemplateId(Long sourceTemplateId, Long targetTemplateId, TemplateType type,
++                                            Map<Long, Long> stageIdMapping) {
+         TemplateContent source = loadExisting(sourceTemplateId, type);
+ 
+         Map<Long, Long> nodeIdMapping = new HashMap<>();
++        Map<Long, Long> copiedStageIds = new HashMap<>();
+ 
+         List<TemplateStage> newStages = new ArrayList<>();
+         for (TemplateStage stage : source.stages()) {
+             Long newStageId = idGenerator.nextId();
++            copiedStageIds.put(stage.getStageId(), newStageId);
+             newStages.add(new TemplateStage(
+                     newStageId,
+                     targetTemplateId,
+@@ -336,12 +352,16 @@ public class TemplateContentService {
+             rule.setRootNodeId(remapId(rule.getRootNodeId(), nodeIdMapping));
+         }
+ 
+-        List<TemplateRuleStage> newRuleStages = copyRuleStageBindings
++        List<TemplateRuleStage> newRuleStages = stageIdMapping == null
+                 ? source.ruleStages().stream()
+-                .map(relation -> new TemplateRuleStage(
+-                        ruleIdMapping.get(relation.getRuleId()), relation.getStageId()))
+-                .toList()
+-                : List.of();
++                        .map(relation -> new TemplateRuleStage(
++                                ruleIdMapping.get(relation.getRuleId()), relation.getStageId()))
++                        .toList()
++                : source.ruleStages().stream()
++                        .map(relation -> new TemplateRuleStage(
++                                ruleIdMapping.get(relation.getRuleId()), stageIdMapping.get(relation.getStageId())))
++                        .filter(relation -> relation.getStageId() != null)
++                        .toList();
+ 
+         List<ConditionArgument> newArguments = new ArrayList<>();
+         for (ConditionArgument argument : source.arguments()) {
+@@ -380,6 +400,7 @@ public class TemplateContentService {
+         contentRepository.batchInsertNodes(newNodes);
+         contentRepository.batchInsertArguments(newArguments);
+         contentRepository.batchInsertVariableRefs(newVariableRefs);
++        return copiedStageIds;
+     }
+ 
+     /**
+diff --git a/flight-platform-app/src/main/java/com/huike/flight/platform/business/template/service/impl/CurrentTemplateService.java b/flight-platform-app/src/main/java/com/huike/flight/platform/business/template/service/impl/CurrentTemplateService.java
+index b41d2c42..ae4d1963 100644
+--- a/flight-platform-app/src/main/java/com/huike/flight/platform/business/template/service/impl/CurrentTemplateService.java
++++ b/flight-platform-app/src/main/java/com/huike/flight/platform/business/template/service/impl/CurrentTemplateService.java
+@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Propagation;
+ import org.springframework.transaction.annotation.Transactional;
+ 
+ import java.util.List;
++import java.util.Map;
+ import java.util.Objects;
+ 
+ /**
+@@ -100,12 +101,12 @@ public class CurrentTemplateService {
+         if (!Objects.equals(sourceStage, stageTemplateId(source))) {
+             throw new TemplateException(TemplateErrorCode.CONTENT_REVISION_CONFLICT);
+         }
+-        if (!Objects.equals(sourceStage, targetStage)
+-                && !templateContentService.load(source.getTemplateId(), TemplateType.JUDGEMENT).ruleStages().isEmpty()) {
+-            throw new TemplateException(TemplateErrorCode.INVALID_REQUEST, "目标工程的阶段模板与规则引用不一致");
+-        }
+-        Template target = templateDefinitionService.copyCurrentTemplate(source, request.getTemplateName(),
+-                project.getProjectId(), request.getFolderId());
++        // fix-40：阶段跟随工程 —— 源与目标不是同一套阶段模板时不再拒绝，而是复制后规则的阶段引用不带过去
++        //（跨工程的模板粘贴）；同一套阶段模板内复制照旧保留引用。
++        boolean sameStageTemplate = Objects.equals(sourceStage, targetStage);
++        Template target = templateDefinitionService.copyTemplate(source, request.getTemplateName(),
++                project.getProjectId(), request.getFolderId(), sameStageTemplate ? null : Map.<Long, Long>of(), null)
++                .template();
+         return response(target, project, true);
+     }
+ 
+diff --git a/flight-platform-app/src/main/resources/mapper/template/TemplateMapper.xml b/flight-platform-app/src/main/resources/mapper/template/TemplateMapper.xml
+index 1c0a11a3..a250e7ff 100644
+--- a/flight-platform-app/src/main/resources/mapper/template/TemplateMapper.xml
++++ b/flight-platform-app/src/main/resources/mapper/template/TemplateMapper.xml
+@@ -18,15 +18,28 @@
+     order by t.sort_order, t.template_name, t.template_id
+   </select>
+ 
+-  <!-- fix-38：同一工程同一文件夹下模板排序组的下一个可用序号（组内 max+1） -->
++  <!-- fix-38：同一工程同一文件夹下模板排序组的下一个可用序号（组内 max+1）。
++       fix-40：文件夹与模板共用一个排序空间（fix-38 D3），最大序号要跨两张表取 ——
++       只看本表时，容器里只有文件夹（序号 1..3）的新模板会拿到 1，排到文件夹中间而不是末尾。 -->
+   <select id="nextTemplateSortOrder" resultType="int">
+-    select coalesce(max(sort_order), 0) + 1
+-    from fp_template
+-    where project_id = #{projectId} and template_type = 'judgement' and is_deleted = 0
+-    <choose>
+-      <when test="folderId != null">and folder_id = #{folderId}</when>
+-      <otherwise>and folder_id is null</otherwise>
+-    </choose>
++    select coalesce(max(m.sort_order), 0) + 1
++    from (
++      select t.sort_order
++      from fp_template t
++      where t.project_id = #{projectId} and t.template_type = 'judgement' and t.is_deleted = 0
++      <choose>
++        <when test="folderId != null">and t.folder_id = #{folderId}</when>
++        <otherwise>and t.folder_id is null</otherwise>
++      </choose>
++      union all
++      select f.sort_order
++      from fp_rule_folder f
++      where f.project_id = #{projectId} and f.is_deleted = 0
++      <choose>
++        <when test="folderId != null">and f.parent_id = #{folderId}</when>
++        <otherwise>and f.parent_id is null</otherwise>
++      </choose>
++    ) m
+   </select>
+ 
+   <!-- fix-38：单个模板的排序值 -->
