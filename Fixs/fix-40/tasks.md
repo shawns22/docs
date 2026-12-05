@@ -36,7 +36,7 @@
 |---|---|---|---|
 | F2.1 | `TemplateContentService.copyByTemplateId` 增加阶段 ID 映射重载并返回「源阶段 → 新阶段」 | null 沿用 / 空表不带 / 映射改指 | ✅ |
 | F2.2 | `TemplateDefinitionService.copyTemplate(...)` + record `CopiedTemplate`；`copyCurrentTemplate` 委托 | 可指定阶段映射与排序 | ✅ |
-| F2.3 | 新增 `CopyNaming`（`unique(name, used)`、`occupiedInContainer(...)`，上限 200） | 重名取「原名副本(N)」 | ✅ |
+| F2.3 | 新增 `CopyNaming`（`unique(name, used)`、`occupiedInContainer(...)`，上限 200） | 重名取「原名-副本(N)」 | ✅ |
 | F2.4 | `TemplateMapper.xml#nextTemplateSortOrder`、`RuleFolderMapper.xml#nextFolderSortOrder` 跨两张表取最大值 | 混排目录里新节点排最后 | ✅ |
 | F2.5 | 单测 `TemplateContentCopyStageMappingTest`（4 用例） | 三种映射口径 + 返回映射 | ✅ 已写，**未跑** |
 
@@ -69,7 +69,7 @@
 | F5.1 | 用户眼验 E1~E12（spec §6.3） | 全过 | ⬜ **待用户**（助手未做眼验） |
 | F5.2 | 后端 V1 / V2 / V3 | compile EXIT=0；全量与基线一致；新增用例全绿 | ✅ 2026-12-05：compile EXIT=0；全量 123 通过（failures 0 / errors 0 / skipped 1，存量跳过）；新增 13 例全绿（`RuleProjectTreeCopyServiceTest` 9 + `TemplateContentCopyStageMappingTest` 4）；`RuleProjectRbacTest` 2 例全绿 |
 | F5.3 | 前端 V6 / V7 | eslint 0 problems；build EXIT=0 | ✅ / ⚠ 2026-12-05：eslint 4 errors 全为存量（`data/icd/treeContextMenu.js` ×3、`TemplateConditionProperties.vue` ×1），**不在改动文件**；改动文件 0 error / 0 warning；build EXIT=0（输出到临时目录，未动 `out/`） |
-| F5.4 | 接口 V4 / V5（含**非 admin 账号**；启动后端前先征得同意） | 同工程内复制成功、名称变「X副本(1)」；只读账号 403 | ⬜ 未跑（需后端在线，启动前先征得用户同意） |
+| F5.4 | 接口 V4 / V5（含**非 admin 账号**；启动后端前先征得同意） | 同工程内复制成功、名称变「X-副本(1)」；只读账号 403 | ⬜ 未跑（需后端在线，启动前先征得用户同意） |
 | F5.5 | 回填 spec §9、本文件；三仓提交（**等用户说「提交」**）+ 看板 §4.2 → §5 | 铁律：看板与文档同批 | ✅ 2026-12-05：spec §9.3 已回填；三仓提交（后端 `05b99705` / 前端 `590596e` / docs 本批）；看板 §4.2 → §5 |
 
 ## §未完成/移交项
@@ -85,7 +85,7 @@
 | ID | 决策 | 备选 | 结果 |
 |---|---|---|---|
 | D1 | 文件夹 / 模板能否贴回来源工程 | 能 / 不能 | ✅ 能（2026-12-05 用户指出后更正；立项时误读为「不能，前后端都拦」） |
-| D2 | 副本命名 | 每次都加 / 仅同级重名 / 不改名 | ✅ 仅同级重名，`原名副本(N)` |
+| D2 | 副本命名 | 每次都加 / 仅同级重名 / 不改名 | ✅ 仅同级重名，`原名-副本(N)` |
 | D3 | 同级同名的范围 | 只比同类 / 任何类型 | ✅ 任何类型 |
 | D4 | 复制工程是否弹窗起名 | 弹 / 不弹 | ✅ 不弹 |
 | D5 | 复制工程的粘贴目标 | 任意机型 / 仅源机型 | ✅ 仅源机型 |
@@ -96,6 +96,7 @@
 | D10 | 副本的归属 | 沿用源 / 归当前用户 | ✅ 归当前用户 |
 | D11 | 快捷键作用域 | 全局 / 点左树后生效 | ✅ 点左树后生效 |
 | D12 | 验证节奏 | 编码即测 / 验证后统一跑 | ✅ 验证后统一跑 |
+| D13 | 副本命名格式 | `原名副本(N)` / `原名-副本(N)` | ✅ `原名-副本(N)`（2026-12-05 用户要求：原名与「副本」之间加一个半角连字符；后端 `CopyNaming` + 前端 `uniqueCopyName` 同步） |
 
 ## §关键证据
 
@@ -127,6 +128,7 @@
   - 实施中自查修掉 3 处：落位序号不能用 `Number.MAX_SAFE_INTEGER`（接口是 32 位整数）⇒ 改 `2147483647`；粘贴目标是折叠目录时新节点未注册进 el-tree、定位落空 ⇒ 加 `expandInto` 自上而下逐层展开；`source.keys` 快照用于判定「贴进自己或子文件夹」
   - **用户 IDE 报错后修正**（同日）：`RuleProjectTreeCopyService` 把 `LongStream` 的包写成 `java.util.LongStream` ⇒ 改为 `java.util.stream.LongStream`（连带 2 处报错消失）；顺带删掉恒为 1 的 `firstOrder` 参数、成员访问器 `id()` 改名 `nodeId()`。随后对全部新增 / 改动的 Java 文件做了「用到的类型 vs import」静态交叉检查，无第二处同类错误
   - **D1 更正**（同日）：用户问「为什么同工程内不能复制粘贴文件夹和规则模板节点」⇒ 立项时把「只能跨工程」外推到了所有节点，而用户原话说的是**工程本身**。撤掉 `RuleProjectTreeCopyService#copyFolder` 与 `CurrentTemplateService#copy` 两处拒绝、前端 `clipboardPasteState` 复制模式不再按工程置灰，两处 API 注释同步；同工程内阶段引用保留；`copyFolder` 的快照改到**插入副本之前**读（否则把文件夹贴进它自己时，副本里会多出一层「自己」）。原「拒绝同工程」单测换成 `copyFolderWithinTheSameProjectKeepsStageReferencesAndDoesNotCopyTheCopyIntoItself`
+  - **D13 副本命名格式**（2026-12-05 用户追加）：原名与「副本」之间加一个半角连字符 ⇒ 格式由「原名副本(N)」改为「**原名-副本(N)**」。后端 `CopyNaming.COPY_SUFFIX` 与前端 `templateTreeEditing.js#uniqueCopyName` 同步改；单测断言（「X-副本(1)」「工程A-副本(1)」「工程A-副本(2)」）同步改；fix-39 / fix-40 文档、看板、记忆里的命名口径一并更正
   - **验证与闭环**（同日）：后端 `mvn -o -pl flight-platform-app -am compile` EXIT=0、`mvn -o -pl flight-platform-app -am test -Dspring.data.redis.port=6379 -Dspring.devtools.restart.enabled=false` 123 通过（新增 13 例全绿）；前端 `npx eslint . --no-cache` 4 errors 全为存量且不在改动文件（我新写的 3 处 prettier 问题已按项目口径改掉）、`npx electron-vite build --outDir <临时目录>` EXIT=0（未动正在运行的 dev 用的 `out/`）；接口级 V4 / V5 与眼验 E1~E12 待用户
   - 三仓提交：后端 `05b99705` / 前端 `590596e` / docs 本批，**均未推送**
   - 实施阶段只做了语法解析 / 行尾核对；编译 / 单测 / lint / build 按用户节奏统一放在闭环时跑（见上一条）
