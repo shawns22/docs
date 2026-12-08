@@ -1,6 +1,6 @@
 # task-02.7 实施规格｜数据列表飞机号默认判读规则配置
 
-**状态**　规格与清单已就绪，待开始实施（2026-12-08）
+**状态**　已闭环（2026-12-08，用户确认结束验证）
 
 > 实施前快照。实际范围、验证结果和提交号回填 §9。
 
@@ -78,7 +78,7 @@ Z1–Z7 在本任务实施范围之外。配置接口沿用既有权限资源及
 ## 6. 验证方案
 
 - 后端仓库执行 `mvn -o -pl flight-platform-app -am compile`。期望 `BUILD SUCCESS`。
-- 定向测试使用 `mvn -pl flight-platform-app -am "-Dtest=PlaneRuleConfigServiceTest,PlaneRuleConfigControllerTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`，类名随落地同步。期望共享读取、组合键、模板校验、拒绝非管理员、并发冲突测试零失败。需要变更错误码、事件或权限串时，同一轮加跑 `ErrorCodeCatalogTest`、`KafkaContractTest`、`BusinessPermissionContractTest`。
+- 定向测试使用 `mvn -o -pl flight-platform-app -am "-Dtest=PlaneRuleConfigServiceTest,TaskDispatchEpochContractTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`。期望共享读取、组合键、模板校验、拒绝非管理员、并发冲突测试零失败。本次沿用现有错误码和权限串，未变更事件。
 - 真实达梦使用独立测试机型和飞机号，核对两种组合键记录各一条、更新版本递增、冲突请求返回失败且已保存配置正确。用 JDBC 只读复核持久化，验证重进客户端及跨账号回显。
 - 前端仓库执行 `npx --no-install eslint` 并传入改动文件，执行 `npm run build`。期望对应 lint 和构建退出 0。
 - 启动 `npm run dev` 后人工眼验。用系统管理员、有查看及执行权限的普通账号、无查看权限的普通账号分别验证菜单、只读回显、发起判读和服务器拒绝直接越权写入。切换账号时重新登录。
@@ -101,4 +101,23 @@ Z1–Z7 在本任务实施范围之外。配置接口沿用既有权限资源及
 
 ## 9. 实施后差异
 
-待实施后回填代码范围、数据库脚本、性能及功能验收、提交号。
+### 9.1 实际改动
+
+- 后端 task 域修改 `TaskFileController.java`、`TaskFileQueryService.java`、`TaskFilePageResp.java`、`TaskFileClickHouseMapper.java` 及其 XML。新增 `SavePlaneRuleConfigRequest.java`、`PlaneRuleConfig.java`、`PlaneRuleConfigService.java`、`PlaneRuleConfigMapper.java` 及其 XML、`PlaneRuleConfigServiceTest.java`。
+- `GET /task-files/plane-rule-config` 返回 `config` 和 `canEdit`，`forExecution=true` 时校验现用工程和模板引用。PUT 用 `expectedVersion=0` 新建，从版本 1 起按当前版本更新。管理员判定使用 `SecurityUtils.isAdmin()`，查看沿用 `task:view`。分页返回按当前页机型和飞机号批量查询的 `planeRuleConfigs`。
+- 达梦使用 `fp_plane_rule_config` 主表和 `fp_plane_rule_config_item` 模板引用明细表，审计记录用户 ID 和时间。新库结构更新 `sql/flight-dm.sql`，存量库用 `sql/plane-rule-config-dm.sql`。配置按机型编码与飞机号唯一，模板 ID 接口使用字符串。
+- 前端改动 `TaskFileManagementPage.vue` 及 `api/task/taskFile.js`。共享配置复用规则选择弹窗，列表和提交优先使用单条配置。没有单条配置时，执行前重新读取共享配置，提交保持原接口和请求结构。
+- 开工核对时 `task-02.5` 未占用同一文件。前置未提交改动为单条弹窗取消同步确认和规则列表工程默认收起。保留工作区原有行为，`task-02.7` 未改动单条保存处理函数，后续单独暂存对应改动。
+
+### 9.2 验证
+
+| 验证 | 命令或步骤及预期 | 实际 |
+|---|---|---|
+| 后端编译 | `mvn -o -pl flight-platform-app -am compile` → `BUILD SUCCESS` | 通过 |
+| 后端定向回归 | `mvn -o -pl flight-platform-app -am "-Dtest=PlaneRuleConfigServiceTest,TaskDispatchEpochContractTest" "-Dsurefire.failIfNoSpecifiedTests=false" test` → 零失败 | 8 项通过 |
+| 前端静态检查和打包 | `npx --no-install eslint src/renderer/src/pages/task/TaskFileManagementPage.vue src/renderer/src/api/task/taskFile.js` 和 `npm run build` → 退出 0 | 通过 |
+| 达梦实库隔离探针 | 使用本地 DM8、相同 DDL 与 MyBatis 映射，在独立验证表覆盖双机型同号、两次提交更新、过期版本和唯一约束 | 通过，已删除本次创建的验证表 |
+| 本地业务库迁移 | 核对 FLIGHT 下的两个业务表及主键、唯一键、外键 | 用户执行迁移，已直连确认两表及约束，核对时有 1 份配置和 2 条模板明细 |
+| 前端模拟接口交互 | 在实际页面用隔离会话验证右键、管理员空态与保存、普通账号只读、继承前刷新、单条优先 | 通过。模拟成功受理和权限载荷，未实际触发判读 |
+
+用户明确要求结束验证并闭环。真实账号的权限回归、实际判读提交和新导入文件的端到端继承未验。本地提交为后端 `8e7b182a`、前端 `feb65a0`。
