@@ -10,8 +10,8 @@
 
 | 项 | 数量 |
 |---|---|
-| ✅ 已闭环任务 | **14** |
-| 🚧 执行中任务 | **2** |
+| ✅ 已闭环任务 | **15** |
+| 🚧 执行中任务 | **1** |
 | ⬜ 未处理任务 | **0** |
 | 📌 待修问题（已登记） | **6** |
 | ❓ 待答复开放问题 | **3** |
@@ -40,6 +40,7 @@
 | task-02.2 | 一期判读规则工程导入：匹配阶段去 N+1（Keyword 单条查改批量缓存 + ICD 字段批量匹配 + block 逐个查改批量），查询次数由「节点数×3 + 字段数×(1~3)」降到常数级，匹配结果须与优化前逐字段一致 | 2026-12-03 | 后端 9b81e864 + docs 本批 | docs/Tasks/task-02.2/ | 闭环：F1 Keyword 批量缓存（`buildMatchContext` 收集去重 code → 一次 `getKeywordCatalogEntriesByCodes` → `Map<code, KeywordResolution>`）/ F2 ICD 字段批量匹配（`IcdFieldMatcher.FieldIndex` 四路索引 byId·byBlockName·byMessageId·byBlockId + `buildIndex`，单条 `match()` 降为内部零件）/ F3 issue 侧候选批量（`listIssues` + `TemplateImportIssueService.autoCloseOnSave`，`projectIcd` 提到循环外）/ F4.1 block 随批量字段一并取回；**F3.3 `persistIssues` 批量 insert 与 F4.2/F4.3 命名去重批量决策不做**（各仅 12 次、收益约 0.2%，但涉及落库行为与全局重名计数范围，风险大于收益）；**D8** 落地：缓存挂方法内局部 `ImportMatchContext`（Service 单例，实例字段会跨请求泄漏）+ `IcdFieldMatcherBatchTest` 5 用例「批量 == 单条」。**性能实测（2026-12-03 接口级，明细见 tasks.md §8）**：resolve-preview **6.84s/6.09s → 0.33s**（空工程复跑 261/219/225ms）；**单次 resolve-preview 的 SQL 5780 → 7 次**（↓99.9%，Druid reset 后单跑）；Keyword 三条 621/621/547 → 各 1 次；完整导入 560 次。**一致性**：空工程复跑 matched 回到 **961**（三次一致）、unmatched 11、issues 11 与基线**集合及顺序逐条相同** —— 此前的 954 已确证由 `reuseProjectStage` 开关（工程已有阶段模板时跳过 8 个阶段的字段）导致，**非本任务引入**（`9b81e864` 未触碰该参数，来源为 `37163589`+`443f9725`）。F5.5 接口级覆盖 4/5（向导链路 / 手工映射 / 重名导入 / 打开问题列表 全过；「编辑器手动保存」入口未覆盖，同路径已由导入的 `saveRules` 覆盖 11 次）。顺带验证 fix-32 文件夹落位（3 个文件夹 + 11 模板分散 + 同名合并 + 空文件夹不建 + 重名导入文件夹复用） |
 | task-02.4 | 数据列表「规则详情」配置化 + 执行按钮落地：规则详情按数据持久化（localStorage，key=`dataId`）+ **查看/配置双模式**（判读中强制只读，未判读/已判读可改）+ 自动关联该机型下的工程（选一次并记住）+ 行内 ▶ 执行按「已关联工程 + 勾中的规则」发起判读（`ScopeType` 加 `TEMPLATE`）+ 「应用到其他同机型数据」纯前端同步 | 2026-12-04 | 后端 16ce7f79 + 前端 ad90899 + docs 本批 | docs/Tasks/task-02.4/ | 闭环：D1~D10 + D2-a/D2-b/D6 + **D11/D12/D13** 全部拍板。**后端**：`RuleProjectResp` 加 `airCode`/`airName`（`list()` 一次批量查 `air_plane`）⇒ 前端不必读机型表、不再需要 `icd:view`；`/task-files/page` 补 `flightDataId`（`fp_flight_data.external_data_id` 批量反查，分批 500）；`ScopeType` 增 `TEMPLATE`（一个规则模板一个判读任务）；提交端点权限放宽为 `task:execute` or `task:view`；**未新增错误码**（Z5）。**前端**：新建 `stores/ruleScopeStore.js`（数据级配置 + 机型级偏好，uid 隔离）；规则详情列去掉「必须已判读」双闸、显示已关联工程名；弹窗拆「查看/修改」双模式（判读中强制只读）；机型过滤改用 `airCode`；自动关联（配置 → 机型级偏好 → 让用户选一次）；行内 ▶ 执行按已配置规则发起判读；「应用到其他同机型的数据」纯前端同步。**实施中修掉 3 个真 bug**：`userInfo.id` 恒空（RuoYi 用 `userId`）⇒ uid 退化致跨用户串号；uid 晚于页面加载 ⇒ 加 `watch(uid)` 重新 hydrate；模板里读配置在渲染期写响应式 ⇒ 读路径改非响应式 cache。**验证**：后端 compile BUILD SUCCESS、test **77/77 绿**（1 skipped）、前端改动三文件 eslint **0 problems**、build **EXIT=0**；**用户实测功能通过** |
 | task-02.3 | 判读详情改造（复制规则列表界面路线）：①TaskJudgementWorkspace = 整文件复制 RuleProjectWorkspace，与规则列表界面完全同构；②数据列表「详情」按钮 → 路由跳转 TaskJudgementDetail 页面；③工作区挂载时自动开「判读详情」标签；④只读化 + embedded 去缝隙；⑤独立 judgement 标签池；⑥返回按钮与搜索框同行 + 标签栏行高 33px 齐平 + 侧边栏保持数据列表选中；⑦飞行阶段视图按设计图改版（时间轴标题 + 色带相连 + 阶段明细表/展开子记录）；⑧结果树参照规则列表表格风格（顶部筛选框 + 名称列复选框）+ 左树只显示数据选择的工程并默认展开 | 2026-12-04 | 前端 9b98829 + f7e2138 + ceeec93 + f3fc0d1 + 9641e95 + d63dd36 + d2d0f86 + 892a333 + 41772bc + 722fac3 + 5a8f432 + 7bedc7d + 03bb1bc + a5ee524 + 57fc276 + a4dbb66 + 920bc41 + 1600af0 + docs 本批 | docs/Tasks/task-02.3/ | 14 轮用户眼验迭代闭环：第 1~6 轮 = 判读详情页改版（去任务概览 / 飞行阶段底部面板 → 逐行照搬规则模板属性视图 → 内容组件回正 → 标题栏移除 + 公用属性视图）；第 7~14 轮 = 工作区路线（整文件复制规则列表界面 → 标签池 → 改回路由页 → 只读化 → 独立 judgement 标签池 → 布局齐平 → 飞行阶段设计图改版 → 结果树表格风格 + 左树单工程过滤）；收口 = 审查 6 项问题修复（920bc41：标签池清池与激活态同步 / 左树匹配失败不回退 / 取数按可见工程 / 明细表与色带时间口径统一 / 清理失效 projectStageDirty 通道）+ 标签栏 33px（1600af0）；验证：涉及 6 文件 eslint 0 problems、全仓 4 errors 均在无关文件、build EXIT=0（49.13s）；**后端零改动** |
+| task-02.6 | 判读消息代次隔离与任务领取超时治理 | 2026-12-08 | 后端 2121aba1 / 前端 c89cd77 / docs 本批 | [实施清单](./Tasks/task-02.6/tasks.md) | 用户实测通过。本地达梦与 Kafka 已切换，30 条派发对应已成功执行，后端 151 项通过，前端 lint/build 通过。生产切换与回退见 [操作说明](./Tasks/task-02.6/cutover.md) |
 
 ---
 
@@ -48,7 +49,6 @@
 | 任务号 | 标题 | 立项日期 | 过程稿 | 当前流程 | 最近提交 | 备注 |
 |---|---|---|---|---|---|---|
 | task-01.10 | 新任务管理视图详情按钮跳转执行情况（表格列「详情」→ TaskDetail，显示执行情况） | 中 | 用户需求 | docs/Tasks/task-01.10/ | | |
-| task-02.6 | 判读消息代次隔离与任务领取超时治理 | 2026-12-07 | [规格](./Tasks/task-02.6/spec.md) · [实施清单](./Tasks/task-02.6/tasks.md) | F5 集中验收 | — | 代码已落地，定向回归及达梦/Kafka 存储冒烟通过，待应用联调与切换 |
 
 ---
 
