@@ -7,9 +7,9 @@
 - 前端 git 仓库：`main` 分支；工作区有 1 处未提交改动 `src/renderer/src/stores/layout/panelStore.js`（`left: { showLabels: true, width: 60 }`）——经核实为 **task-01.5 收口遗漏**（f5e8636 仅含 perspectiveOptions.js 与 ICDProjectTree.vue），随本任务 S5 一并入库（spec D6）
 - docs/ 看板：task-01.7 已在 §3 执行中登记
 - 图标资产源（用户指定，图样已眼验确认）：
-  - `tempFile/侧边栏-展开.png`（512×512）、`tempFile/侧边栏-展开-64.png`（64×64）
-  - `tempFile/侧边栏-收起.png`（512×512）、`tempFile/侧边栏-收起-64.png`（64×64）
-  - v1 备份：`tempFile/侧边栏图标备份-20261127-v1/`；生成脚本 `tempFile/scripts/draw_sidebar_icons.py`
+  - `tempFile/图标素材/侧边栏/侧边栏-展开.png`（512×512）、`tempFile/图标素材/侧边栏/侧边栏-展开-64.png`（64×64）
+  - `tempFile/图标素材/侧边栏/侧边栏-收起.png`（512×512）、`tempFile/图标素材/侧边栏/侧边栏-收起-64.png`（64×64）
+  - v1 备份：`tempFile/图标素材/侧边栏/侧边栏图标备份-20261127-v1/`；生成脚本 `tempFile/图标素材/侧边栏/draw_sidebar_icons.py`
 - 核心代码事实：
   - `FastViewBar.vue`：右键菜单 L65-107 / 拖拽 L109-160 / 双击 L163-169 / 模板 L186-270 / 菜单样式 L429-464
   - `panelStore.js`：`fastViewBarStates` L27-31 / `toggleFastViewBarLabels` L45-55（仅 FastViewBar.vue:90 一处调用）/ 快照 L145-185
@@ -36,7 +36,7 @@
 
 | 步骤 | 内容 | → 期望 |
 |---|---|---|
-| F1.1 | 复制 `tempFile/侧边栏-{展开,收起}.png` 与 `侧边栏-{展开,收起}-64.png` 共 4 个文件到 `src/renderer/src/assets/sidebar/` | 4 文件存在，尺寸 512/64 与源一致，字节数一致 |
+| F1.1 | 复制 `tempFile/图标素材/侧边栏/侧边栏-{展开,收起}.png` 与 `侧边栏-{展开,收起}-64.png` 共 4 个文件到 `src/renderer/src/assets/sidebar/` | 4 文件存在，尺寸 512/64 与源一致，字节数一致 |
 
 ## §F2 右键菜单移除
 
@@ -145,6 +145,6 @@
 
 ## §前序阶段记录（图标生成，2026-11-27 已闭环）
 
-- 备份 v1 产物与脚本 → `tempFile/侧边栏图标备份-20261127-v1/`（5 文件）✅
+- 备份 v1 产物与脚本 → `tempFile/图标素材/侧边栏/侧边栏图标备份-20261127-v1/`（5 文件）✅
 - 修复 `draw_sidebar_icons.py`：`render()` `global` 双重缩放致收起图形画出画布外（根因）；箭头移入面板内部右区居中、面板整体居中 ✅
-- 重生成 `tempFile/侧边栏-{展开,收起}{,-64}.png`，机器自查通过、用户眼验确认图样 ✅
+- 重生成 `tempFile/图标素材/侧边栏/侧边栏-{展开,收起}{,-64}.png`，机器自查通过、用户眼验确认图样 ✅

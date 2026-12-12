@@ -8,7 +8,7 @@
 
 - `docs/Refs/01-飞参判读平台后端AI协作工作流程与标准-20261125.md`：§3.4 spec 模板、§3.5 tasks 结构、§6 验证标准（UI 资源验收必须标注人工眼验）
 - `docs/Refs/03-flight-platform-frontend-项目结构分析报告-20261125.md`：布局组件结构
-- 本任务前序阶段（图标生成，已闭环）：用户眼验确认图样，资产为 `tempFile/侧边栏-{展开,收起}{,-64}.png` 四个 PNG；生成脚本 `tempFile/scripts/draw_sidebar_icons.py`；v1 产物备份于 `tempFile/侧边栏图标备份-20261127-v1/`
+- 本任务前序阶段（图标生成，已闭环）：用户眼验确认图样，资产为 `tempFile/图标素材/侧边栏/侧边栏-{展开,收起}{,-64}.png` 四个 PNG；生成脚本 `tempFile/图标素材/侧边栏/draw_sidebar_icons.py`；v1 产物备份于 `tempFile/图标素材/侧边栏/侧边栏图标备份-20261127-v1/`
 - 代码事实（均已核实）：
   - `src/renderer/src/components/layout/FastViewBar.vue:65-107`：右键菜单（`contextMenu` / `showContextMenu` / `toggleLabels` / `handleClickOutside` + document click 监听）
   - `FastViewBar.vue:109-160`：拖拽调整宽度，三栏统一限制 2%~8% 视口
@@ -55,8 +55,8 @@
 | 来源 | 原文 | 仓库事实 | 本任务采用 |
 |---|---|---|---|
 | 用户 2026-11-27 需求 | 不需要右键菜单；侧边栏顶部放收起/展开按钮，点击切换图标；最小宽度仅图标、展开显示名称；可拖拽，宽度阈值控制名称显隐；默认展开 | 右键菜单是三栏共用的唯一名称切换入口；宽度状态在 panelStore + layout 快照 | 按 D1~D4 决策落地 |
-| 用户 2026-11-27 指定 | 「图标资源是这些」：`tempFile/侧边栏-收起-64.png` / `侧边栏-收起.png` / `侧边栏-展开-64.png` / `侧边栏-展开.png` | 图样已经前序阶段眼验确认 | 直接入库 4 个 PNG（D5） |
-| 前序阶段（图标生成） | 已确认两张 PNG 图样 | `tempFile/侧边栏-*.png`（512 主尺寸 + 64 检阅尺寸） | 同上 |
+| 用户 2026-11-27 指定 | 「图标资源是这些」：`tempFile/图标素材/侧边栏/侧边栏-收起-64.png` / `侧边栏-收起.png` / `侧边栏-展开-64.png` / `侧边栏-展开.png` | 图样已经前序阶段眼验确认 | 直接入库 4 个 PNG（D5） |
+| 前序阶段（图标生成） | 已确认两张 PNG 图样 | `tempFile/图标素材/侧边栏/侧边栏-*.png`（512 主尺寸 + 64 检阅尺寸） | 同上 |
 
 ## 3. 决策点（已确认）
 
@@ -75,10 +75,10 @@
 ## 4. 实施范围
 
 ### 新建
-- `src/renderer/src/assets/sidebar/侧边栏-展开.png`（512×512，源自 `tempFile/侧边栏-展开.png`）
-- `src/renderer/src/assets/sidebar/侧边栏-展开-64.png`（64×64，源自 `tempFile/侧边栏-展开-64.png`）
-- `src/renderer/src/assets/sidebar/侧边栏-收起.png`（512×512，源自 `tempFile/侧边栏-收起.png`）
-- `src/renderer/src/assets/sidebar/侧边栏-收起-64.png`（64×64，源自 `tempFile/侧边栏-收起-64.png`）
+- `src/renderer/src/assets/sidebar/侧边栏-展开.png`（512×512，源自 `tempFile/图标素材/侧边栏/侧边栏-展开.png`）
+- `src/renderer/src/assets/sidebar/侧边栏-展开-64.png`（64×64，源自 `tempFile/图标素材/侧边栏/侧边栏-展开-64.png`）
+- `src/renderer/src/assets/sidebar/侧边栏-收起.png`（512×512，源自 `tempFile/图标素材/侧边栏/侧边栏-收起.png`）
+- `src/renderer/src/assets/sidebar/侧边栏-收起-64.png`（64×64，源自 `tempFile/图标素材/侧边栏/侧边栏-收起-64.png`）
 
 ### 修改
 - `src/renderer/src/components/layout/FastViewBar.vue`：
