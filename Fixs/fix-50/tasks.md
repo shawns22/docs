@@ -10,7 +10,7 @@
 
 ## 2026-12-12 实施记录
 
-前端 153ce54，后端 67352fec。树查询复用原字段，未新增查询。部署时先更新后端，旧接口缺字段会使报文进入未分类。
+前端 153ce54，后端 67352fec。树查询复用原字段，未新增查询。部署时先更新后端，旧接口缺字段会使报文进入“others”分组。
 
 - 后端根目录运行 mvn -o -pl flight-platform-app -am test "-Dtest=Icd*Test" "-Dsurefire.failIfNoSpecifiedTests=false" "-Dspring.data.redis.port=6379"，预期并实测 6 项通过，BUILD SUCCESS。
 - 前端根目录运行 node --test scripts/icd-bus-groups.test.mjs 和 npm run test:icd，分别通过 1 项、6 项。PowerShell 执行 $env:FLIGHT_BACKEND_ORIGIN='http://localhost:8080' 后运行 npm run build，构建成功。组件与分组脚本 ESLint 0 错误、10 个警告。
