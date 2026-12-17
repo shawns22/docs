@@ -61,7 +61,7 @@
 |---|---|---|---|---|
 | task-01.6 | 本地测试数据 ICD 字段映射与绘图 | — | 待核验。fix-30 已记载历史样本扩容，task-02.9 已记录后续数据对齐，原任务独立验收待补 | 本地过程稿 `Tasks/task-01.6/` · [样本扩容记录](./Fixs/fix-30/tasks.md) · [后续数据对齐](./Tasks/task-02.9/tasks.md) |
 | task-02.5 | 判读提交反馈、统一提交与批次结果展示 | — | 待核验。实施清单记录主体已实施，当前分支仍按任务 ID 跳转，完整批次交付和验收待确认 | 本地过程稿 `Tasks/task-02.5/` |
-| task-03.1 | Group 多位子字段打包与判读、交互绘图、报告后台生图优化 | 中 | 已立项，待实施（2026-12-10） | [Issue](./Tasks/task-03.1/issue.md) · [规格](./Tasks/task-03.1/spec.md) · [清单](./Tasks/task-03.1/tasks.md) |
+| task-03.1 | Group 多位子字段打包与判读、交互绘图、报告后台生图优化 | 中 | 本地已闭环，现场验收待执行（2026-12-17） | [Performance](./Tasks/task-03.1/group-stage.md) · [Issue](./Tasks/task-03.1/issue.md) · [规格](./Tasks/task-03.1/spec.md) · [清单](./Tasks/task-03.1/tasks.md) |
 
 > **立项规则**：开工前在**本表 §4.1 加行 + 建 `docs/Tasks/task-<n>/`** 两件事同时做，不要只做一半。
 
