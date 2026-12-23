@@ -31,20 +31,21 @@
 | F3.1 | `SysConfigServiceImpl.selectCaptchaEnabled()` 恢复从 DB 读取 `sys.account.captchaEnabled`，不删除类 | 后端不再强制验证码 | ✅ 已完成 |
 | F3.2 | `sql/ruoyi.sql` `sys.account.captchaEnabled` 值 `true` → `false` | 数据行与代码一致 | ✅ 已完成 |
 | F3.3 | `mvn -o -pl flight-platform-app -am compile` | BUILD SUCCESS，EXIT=0 | ✅ 已完成 |
+| F3.4 | `SysLogininforServiceImpl.insertLogininfor()` 取消注释雪花 ID 生成（修复预存 `info_id` 非空约束异常） | 登录后不再抛 `违反列[INFO_ID]非空约束` | ✅ 已完成（用户亲自验证） |
 
 ### F4 验证与回归
 | 步骤 | 内容 | 期望 | 状态 |
 |---|---|---|---|
-| F4.1 | 启动后端，`curl /login` 仅带 `username`/`password` | HTTP 200 返回 token | ⏳ 待基础设施（后端需 DM8/Redis/Kafka 就绪） |
-| F4.2 | 启动前端，登录页无验证码控件 | 页面正常渲染 | ⏳ 待基础设施（需 Electron 运行时） |
-| F4.3 | 非 admin 账号登录复测 | 登录成功 | ⏳ 待基础设施 |
+| F4.1 | 启动后端，`curl /login` 仅带 `username`/`password` | HTTP 200 返回 token | ✅ 已完成（用户亲自验证） |
+| F4.2 | 启动前端，登录页无验证码控件 | 页面正常渲染 | ✅ 已完成（用户亲自验证） |
+| F4.3 | 非 admin 账号登录复测 | 登录成功 | ✅ 已完成（用户亲自验证） |
 
-> 基础代码验证已完成：后端 `mvn compile` BUILD SUCCESS、前端 `npx eslint` 两文件 0 errors、`npm run build` EXIT=0。F4.1~F4.3 需要后端服务与前端运行时，建议在基础设施就绪后补充实测片段。
+> 基础代码验证已完成：后端 `mvn compile` BUILD SUCCESS、前端 `npx eslint` 两文件 0 errors、`npm run build` EXIT=0。F4.1~F4.3 由用户亲自执行端到端登录实测，验证码功能移除正常，登录日志 `sys_logininfor.info_id` 预存异常已修复并验证通过。
 
 ## §未完成/移交项
 | 项 | 原因 | 移交给 | 看板编号 |
 |---|---|---|---|
-| F4.1~F4.3 端到端登录实测 | 需后端 DM8/Redis/Kafka + 前端 Electron 运行时基础设施 | 后续验证会话 | task-01.2 |
+| 无 | 所有流程均已完成 | — | — |
 
 ## §决策记录
 | ID | 决策 | 备选 | 结果 |

@@ -55,6 +55,7 @@ D3：**仅从 `loginForm` 移除 `code`/`uuid`**。
 4. `ruoyi-framework/.../web/service/SysLoginService.java`（选 B）：跳过 captcha 校验
 5. `ruoyi-framework/.../web/service/SysRegisterService.java`（选 B）：跳过 captcha 校验
 6. `sql/ruoyi.sql`（可选，与 D1/A/B 配合）：`sys.account.captchaEnabled` 行值 `true` → `false`
+7. `ruoyi-system/.../service/impl/SysLogininforServiceImpl.java`（预存问题修复，非验证码范围）：`insertLogininfor()` 取消注释雪花 ID 生成，修复登录日志 `info_id` 非空约束异常
 
 ### 测试改动
 - 无（后端无 `src/test`，前端无 captcha 测试）
@@ -100,5 +101,8 @@ D3：**仅从 `loginForm` 移除 `code`/`uuid`**。
 - `ruoyi-system/src/main/java/com/ruoyi/system/service/impl/SysConfigServiceImpl.java`：`selectCaptchaEnabled()` 由硬编码 `return true` 改为从 DB 读取 `sys.account.captchaEnabled`（恢复被注释代码），不删除任何类
 - `sql/ruoyi.sql`：`sys.account.captchaEnabled` 行值 `true→false`
 
-与 spec §4 计划一致，未新增文件，未碰 `ruoyi-*` 中的验证码类，未新增 `application.yml` 顶层配置段，未碰 `node-renderer/`、未碰 `task-01`（图标任务）。
+预存问题修复（用户亲自执行，尚未提交）：
+- `ruoyi-system/src/main/java/com/ruoyi/system/service/impl/SysLogininforServiceImpl.java`：`insertLogininfor()` 取消注释雪花 ID 生成（`if (logininfor.getInfoId() == null) { logininfor.setInfoId(idGenerator.nextId()); }`），修复登录日志 `info_id` 非空约束异常。用户已亲自验证编译通过、登录后无 `违反列[INFO_ID]非空约束` 异常。
+
+与 spec §4 计划一致，未新增文件，未碰 `ruoyi-*` 中的验证码类（全部保留），未新增 `application.yml` 顶层配置段，未碰 `node-renderer/`、未碰 `task-01`（图标任务）。
 后端 git 仓库已建立本地基线（local master 指向 origin/master `a049acee`），提交前已 `git add -A` 建基线，再按具体文件 `git add` 仅提交本任务 2 个文件；16 个预存在的修改保持未暂存未提交。
