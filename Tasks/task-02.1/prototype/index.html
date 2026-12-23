@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>task-02.1 原型 · 模板管理：树头部单行 + 模板多标签</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 原型说明条（可收起） -->
+  <div class="proto-note" id="protoNote">
+    <span class="proto-note-tag">task-02.1 原型</span>
+    <span class="proto-note-items">
+      演示点：<b>① 树头部单行</b>（搜索 + 新建/展开/收起/定位，无标题）·
+      <b>② 双击模板开标签</b>（重复双击去重激活）·
+      <b>③ 三态互斥</b>（单击工程/文件夹显示详情并覆盖标签栏，双击模板切回）·
+      <b>④ main 标签池</b>（预置 1 个 ICD 报文标签混排）·
+      <b>⑤ 定位</b>（激活标签对应节点高亮闪烁）· 编辑输入后标签标 <b>*</b>，关闭触发未保存确认
+    </span>
+    <button class="proto-note-close" id="protoNoteClose" title="收起说明">收起</button>
+  </div>
+
+  <!-- 应用框架：顶部工具条 -->
+  <div class="app-toolbar">
+    <div class="toolbar-brand">
+      <span class="brand-dot"></span>
+      <span class="brand-name">飞参判读平台</span>
+    </div>
+    <div class="toolbar-placeholder"></div>
+    <div class="toolbar-user">管理员</div>
+  </div>
+
+  <div class="app-body">
+    <!-- 左侧快速入口栏（装饰） -->
+    <div class="fast-bar">
+      <div class="fast-item" title="ICD 信息"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M5 6h6M5 9h4"/></svg><span>ICD信息</span></div>
+      <div class="fast-item is-active" title="模板管理"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg><span>模板管理</span></div>
+      <div class="fast-item" title="任务管理"><svg viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h6"/></svg><span>任务管理</span></div>
+      <div class="fast-item" title="报告管理"><svg viewBox="0 0 16 16"><path d="M4 2h8v12H4z"/><path d="M6 5h4M6 8h4M6 11h2"/></svg><span>报告管理</span></div>
+      <div class="fast-item" title="系统管理"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5"/><path d="M8 2v2M8 12v2M2 8h2M12 8h2"/></svg><span>系统管理</span></div>
+    </div>
+
+    <!-- 主区：规则工程工作区（Splitpanes 22/78 的静态呈现，可拖拽分隔条） -->
+    <div class="workspace">
+      <!-- 左：规则工程树 -->
+      <div class="tree-pane" id="treePane">
+        <!-- R1：单行头部（无「规则工程」标题） -->
+        <header class="tree-header">
+          <div class="tree-search">
+            <svg class="search-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2 13.5 13.5"/></svg>
+            <input id="searchInput" type="text" placeholder="搜索工程、文件夹或模板" autocomplete="off" />
+            <button id="searchClear" class="search-clear" title="清空" hidden>×</button>
+          </div>
+          <div class="tree-tools">
+            <button id="btnNew" class="tool-btn" title="新建规则工程" aria-label="新建规则工程">
+              <svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>
+            </button>
+            <button id="btnExpand" class="tool-btn" title="全部展开" aria-label="全部展开">
+              <svg viewBox="0 0 16 16"><path d="M4 6l4-4 4 4M4 10l4 4 4-4" transform="rotate(180 8 8)"/></svg>
+            </button>
+            <button id="btnCollapse" class="tool-btn" title="全部收起" aria-label="全部收起">
+              <svg viewBox="0 0 16 16"><path d="M4 6l4-4 4 4M4 10l4 4 4-4"/></svg>
+            </button>
+            <button id="btnLocate" class="tool-btn" title="定位" aria-label="定位">
+              <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.6"/><circle cx="8" cy="8" r="0.8" class="dot-fill"/><path d="M8 1v2.4M8 12.6V15M1 8h2.4M12.6 8H15"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- 树主体 -->
+        <div class="tree-body" id="treeBody"></div>
+      </div>
+
+      <!-- 分隔条（可拖拽） -->
+      <div class="pane-splitter" id="paneSplitter" title="拖拽调整宽度"></div>
+
+      <!-- 右：三态互斥内容区 -->
+      <div class="main-pane">
+        <!-- 态1：模板标签激活 → 标签栏 + 编辑器 -->
+        <div class="tab-state" id="tabState" hidden>
+          <div class="tabbar" id="tabbar"></div>
+          <div class="tab-content" id="tabContent"></div>
+        </div>
+
+        <!-- 态2：工程/文件夹详情（覆盖层） -->
+        <div class="detail-state" id="detailState" hidden></div>
+
+        <!-- 态3：空态 -->
+        <div class="empty-state" id="emptyState">
+          <div class="empty-box">
+            <svg class="empty-img" viewBox="0 0 96 72"><path d="M30 26 48 16l18 10v22L48 58 30 48z" fill="#eef2f7" stroke="#d4dce6"/><path d="M48 16v42" stroke="#d4dce6"/><path d="M30 26l18 10 18-10" fill="none" stroke="#c9d3e0"/></svg>
+            <p class="empty-text">从左侧选择规则工程或文件夹</p>
+            <button class="btn-primary" id="btnEmptyNew">＋ 新建规则工程</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部状态条（装饰） -->
+  <div class="app-statusbar"><span id="statusText">就绪</span></div>
+
+  <!-- 简版右键菜单 -->
+  <div class="ctx-menu" id="ctxMenu" hidden></div>
+
+  <!-- 未保存确认弹层 -->
+  <div class="confirm-mask" id="confirmMask" hidden>
+    <div class="confirm-box">
+      <p class="confirm-title">关闭未保存的模板？</p>
+      <p class="confirm-desc" id="confirmDesc"></p>
+      <div class="confirm-actions">
+        <button class="btn-plain" id="confirmCancel">取消</button>
+        <button class="btn-danger" id="confirmOk">丢弃并关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- toast -->
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
